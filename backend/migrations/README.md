@@ -32,3 +32,17 @@ data before a production migration.
 
 The initial revision is a reviewed schema baseline. It has not been applied to
 a production database as part of repository setup.
+
+## Revision chain
+
+The active linear chain is:
+
+- `0001_initial_schema`
+- `0002_sensor_credentials`
+- `0003_sensor_scope_grants`
+- `0004_admin_rbac`
+- `0005_admin_external_identity`
+
+Keep exactly one root revision and one head unless a deliberate Alembic merge
+revision is added. A duplicate initial schema revision creates multiple heads
+and prevents `upgrade head` from running.
