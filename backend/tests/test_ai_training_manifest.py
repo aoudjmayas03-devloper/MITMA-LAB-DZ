@@ -40,7 +40,7 @@ def fixture_split():
 def build(split, config=None, seed=2026):
     return create_training_run_manifest(
         dataset_id="authorized-study",
-        dataset_version="v1",
+        dataset_version="research-v1",
         feature_contract_version="1.0",
         algorithm_id="baseline-candidate",
         random_seed=seed,
@@ -86,3 +86,17 @@ def test_manifest_rejects_empty_partition():
     empty = DatasetSplit(train=(), validation=split.validation, holdout=split.holdout)
     with pytest.raises(ValueError, match="non-empty"):
         build(empty)
+
+
+def test_manifest_rejects_records_from_another_dataset_version():
+    split = fixture_split()
+    with pytest.raises(ValueError, match="declared dataset_version"):
+        create_training_run_manifest(
+            dataset_id="authorized-study",
+            dataset_version="different-version",
+            feature_contract_version="1.0",
+            algorithm_id="baseline-candidate",
+            random_seed=1,
+            split=split,
+            configuration={},
+        )
