@@ -106,8 +106,9 @@ async def exchange_and_verify_oidc_callback(
         redirect_uri=config.redirect_uri,
         code_verifier=callback.pkce_verifier,
     )
-    if not isinstance(token, Mapping) or not token.get("id_token"):
-        raise ValueError("OIDC token response did not contain an ID token.")
+    id_token = token.get("id_token") if isinstance(token, Mapping) else None
+    if not isinstance(id_token, str) or not id_token or len(id_token) > 16384:
+        raise ValueError("OIDC token response did not contain a valid ID token.")
 
     # Authlib verifies the signature with the provider JWKS and validates
     # standard OIDC claims including issuer, audience, time claims, and nonce.
