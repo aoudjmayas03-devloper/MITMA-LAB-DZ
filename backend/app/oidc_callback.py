@@ -11,6 +11,7 @@ from .oidc_claims import VerifiedOIDCIdentity, validate_verified_id_token_claims
 from .oidc_config import (
     OIDCProviderConfig,
     require_exact_discovery_issuer,
+    validate_oidc_discovery_metadata,
     validate_oidc_provider_config,
 )
 from .oidc_pre_auth import OIDCLoginCallbackContext
@@ -83,6 +84,7 @@ async def exchange_and_verify_oidc_callback(
         configured_issuer=config.issuer,
         discovered_issuer=metadata.get("issuer"),
     )
+    validate_oidc_discovery_metadata(dict(metadata))
 
     algorithms = metadata.get("id_token_signing_alg_values_supported")
     if (
