@@ -72,6 +72,7 @@ def test_callback_requires_original_binding_and_consumes_once():
         assert isinstance(consumed, OIDCLoginCallbackContext)
         assert consumed.tenant_id == tenant.id
         assert consumed.pkce_verifier
+        assert consumed.nonce == started.nonce
         assert consumed.pkce_challenge == started.pkce_challenge
         assert consume_oidc_login_callback(
             session, state=started.state,
