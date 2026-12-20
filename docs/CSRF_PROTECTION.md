@@ -61,3 +61,14 @@ validation. Existing sessions with no CSRF digest fail closed.
 The database migration is `0007_admin_session_csrf`. These are service-layer
 primitives only; no browser route, cookie, middleware, or HTTP state-changing
 endpoint has been enabled.
+
+
+## Combined mutation request gate
+
+`backend/app/admin_http_security.py` now combines exact Origin validation
+with the session-bound synchronizer-token check. Cookie-authenticated
+state-changing routes must call this gate before any mutation service, then
+perform authentication and RBAC checks independently. Missing or untrusted
+Origin and missing/invalid/expired-session CSRF tokens fail closed. This
+helper is not automatically installed as middleware and does not create or
+authenticate sessions.
