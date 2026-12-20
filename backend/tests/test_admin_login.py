@@ -44,6 +44,7 @@ def test_verified_external_identity_maps_to_tenant_admin_and_new_session():
         transaction = OIDCLoginCallbackContext(
             tenant_id=tenant.id,
             nonce_hash=b"n" * 32,
+            nonce="synthetic-login-nonce",
             pkce_challenge="c" * 43,
             pkce_verifier="synthetic-verifier",
         )
@@ -75,6 +76,7 @@ def test_unknown_or_inactive_external_identity_does_not_create_session():
         session.flush()
         transaction = OIDCLoginCallbackContext(
             tenant_id=tenant.id, nonce_hash=b"n" * 32,
+            nonce="synthetic-login-nonce",
             pkce_challenge="c" * 43, pkce_verifier="synthetic-verifier",
         )
         unknown = VerifiedOIDCIdentity(
@@ -133,6 +135,7 @@ def test_cross_tenant_identity_is_not_resolved():
         session.flush()
         transaction = OIDCLoginCallbackContext(
             tenant_id=tenant_b.id, nonce_hash=b"n" * 32,
+            nonce="synthetic-login-nonce",
             pkce_challenge="c" * 43, pkce_verifier="synthetic-verifier",
         )
         identity = VerifiedOIDCIdentity(
