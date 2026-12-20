@@ -75,9 +75,9 @@ pytest -q backend/tests
 
 ### AI engine status
 
-The first AI-oriented component is `backend/app/ai_engine.py`. Version 0.1 is a deterministic weighted anomaly scorer, **not a trained machine-learning model**. It is deliberately limited to synthetic inputs and fails closed when source authorization or baseline quality is insufficient. Its score is a review-priority signal, not an attack probability.
+The first AI-oriented component is `backend/app/ai_engine.py`. Version 0.2 is a deterministic weighted anomaly scorer, **not a trained machine-learning model**. It is deliberately limited to synthetic inputs and fails closed when source authorization or baseline quality is insufficient. Its score is a review-priority signal, not an attack probability.
 
-See [AI Detection Engine — Prototype v0.1](docs/AI_DETECTION_ENGINE.md) for the formula, thresholds, validation boundaries, and next research steps.
+See [AI Detection Engine — Prototype v0.2](docs/AI_DETECTION_ENGINE.md) for the formula, thresholds, validation boundaries, and next research steps.
 
 ## Development roadmap
 
