@@ -1,7 +1,8 @@
-"""Fail-closed validation for trusted OIDC provider configuration.
+"""Fail-closed validation for OIDC deployment configuration and discovery data.
 
-This module validates static deployment configuration only. It does not fetch
-discovery documents, exchange codes, or validate tokens.
+This module does not fetch discovery documents, exchange authorization codes,
+or validate tokens. It validates trusted static settings and metadata returned
+by the configured provider.
 """
 from dataclasses import dataclass
 from urllib.parse import urlsplit
@@ -119,8 +120,15 @@ def validate_oidc_discovery_metadata(metadata: object) -> None:
         raise ValueError("OIDC provider does not advertise authorization_code grant.")
 
     challenge_methods = metadata.get("code_challenge_methods_supported")
-    if challenge_methods is not None and (
+    if (
         not isinstance(challenge_methods, (list, tuple))
         or "S256" not in challenge_methods
     ):
-        raise ValueError("OIDC provider does not advertise PKCE S256 support.")
+        raise ValueError("OIDC provider must advertise PKCE S256 support.")
+
+    auth_methods = metadata.get("token_endpoint_auth_methods_supported")
+    if auth_methods is not None and (
+        not isinstance(auth_methods, (list, tuple))
+        or "client_secret_basic" not in auth_methods
+    ):
+        raise ValueError("OIDC provider does not advertise client_secret_basic.")
