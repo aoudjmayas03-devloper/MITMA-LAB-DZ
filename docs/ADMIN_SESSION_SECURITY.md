@@ -110,6 +110,8 @@ opaque bearer value in `admin_sessions`; the raw value is returned only once
 from the issuance function. Validation reloads the administrator's current
 active state, role, and custom grants from the database, enforces idle and
 absolute expiry, and slides idle expiry without extending absolute expiry.
-Explicit revocation is recorded in the audit history. The service does not
+Explicit revocation is recorded in the audit history. Deactivating an administrator
+also revokes all of that account's active sessions in the same transaction. The
+service does not
 issue cookies or authenticate a user; issuance must follow a trusted
 authentication boundary.
