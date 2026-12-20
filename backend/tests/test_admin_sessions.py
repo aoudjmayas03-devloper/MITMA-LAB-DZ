@@ -297,6 +297,7 @@ def test_csrf_token_rejected_after_admin_deactivation_or_expiry():
         _tenant, admin, principal = seed_admin(session)
         issued = issue_admin_session(
             session, authenticated_admin=principal, now=now,
+            idle_timeout=timedelta(minutes=1),
             absolute_timeout=timedelta(minutes=2),
         )
         admin.active = False
