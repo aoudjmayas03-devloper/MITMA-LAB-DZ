@@ -172,3 +172,17 @@ validation by a maintained OIDC relying-party library.
 Automated tests cover malformed URLs, credentials embedded in URLs, query
 strings, non-HTTPS production URLs, unsafe development hosts, and redirect
 lookalikes.
+
+
+## Post-verification claim boundary
+
+`backend/app/oidc_claims.py` contains defense-in-depth checks for issuer,
+subject, audience, authorized party (`azp`), expiry, issued-at, optional
+not-before, and nonce. It accepts a claims mapping only after a maintained
+OIDC relying-party library has verified the ID-token signature and cryptographic
+profile. This helper is not a JWT parser or signature verifier and must never
+be called with unverified decoded token data. The trusted adapter must still
+enforce its configured algorithm policy, trusted JWKS provenance, TLS
+verification, and library-level token validation before passing claims here.
+The helper also does not replace provider discovery, authorization-code
+exchange, or secure PKCE verifier storage.
