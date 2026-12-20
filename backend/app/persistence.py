@@ -238,6 +238,7 @@ class AdminAuthTransaction(Base):
     state_hash: Mapped[bytes] = mapped_column(LargeBinary(32), nullable=False)
     nonce_hash: Mapped[bytes] = mapped_column(LargeBinary(32), nullable=False)
     pkce_challenge: Mapped[str] = mapped_column(String(64), nullable=False)
+    pkce_verifier_ciphertext: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
