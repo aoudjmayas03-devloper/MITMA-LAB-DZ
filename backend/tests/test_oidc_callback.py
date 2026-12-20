@@ -193,19 +193,18 @@ async def test_rejects_inconsistent_pkce_context_before_network_exchange():
         pkce_verifier=broken.pkce_verifier,
     )
     with pytest.raises(ValueError, match="PKCE context"):
-        asyncio.run(
-            exchange_and_verify_oidc_callback(
-                client,
-                broken,
-                authorization_code="synthetic-authorization-code",
-                config=config(),
-                now=NOW,
-            )
+        await exchange_and_verify_oidc_callback(
+            client,
+            broken,
+            authorization_code="synthetic-authorization-code",
+            config=config(),
+            now=NOW,
         )
     assert client.fetch_args is None
 
 
-def test_rejects_invalid_code_and_inconsistent_nonce_context():
+@pytest.mark.asyncio
+async def test_rejects_invalid_code_and_inconsistent_nonce_context():
     client = FakeAuthlibClient(claims=valid_claims())
     with pytest.raises(ValueError, match="Authorization code"):
         await exchange_and_verify_oidc_callback(
