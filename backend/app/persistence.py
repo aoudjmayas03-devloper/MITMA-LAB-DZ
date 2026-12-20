@@ -221,6 +221,28 @@ class AdminPermissionGrant(Base):
     permission: Mapped[str] = mapped_column(String(64), nullable=False)
 
 
+class AdminAuthTransaction(Base):
+    """Short-lived, one-time OIDC transaction; stores no raw state or nonce."""
+    __tablename__ = "admin_auth_transactions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id"], ["tenants.id"],
+            name="fk_admin_auth_transaction_tenant",
+        ),
+        UniqueConstraint("state_hash", name="uq_admin_auth_transaction_state_hash"),
+        Index("ix_admin_auth_transaction_expiry", "expires_at", "consumed_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    state_hash: Mapped[bytes] = mapped_column(LargeBinary(32), nullable=False)
+    nonce_hash: Mapped[bytes] = mapped_column(LargeBinary(32), nullable=False)
+    pkce_challenge: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class AdminSession(Base):
     """Server-side administrator session; stores only a SHA-256 token digest."""
     __tablename__ = "admin_sessions"
