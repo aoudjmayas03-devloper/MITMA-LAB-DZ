@@ -21,11 +21,13 @@ def _audit(
     action: str,
     target_ref: str,
     outcome: str = "success",
+    admin_user_id: UUID | None = None,
 ) -> None:
     session.add(
         AuditRecord(
             tenant_id=tenant_id,
             sensor_id=sensor_id,
+            admin_user_id=admin_user_id,
             actor_type="administrator",
             action=action,
             target_ref=target_ref,
@@ -42,6 +44,7 @@ def set_sensor_active(
     tenant_id: UUID,
     sensor_id: UUID,
     active: bool,
+    admin_user_id: UUID | None = None,
 ) -> bool:
     """Activate/deactivate a sensor and its credentials as one transaction."""
     sensor = session.scalar(
@@ -65,6 +68,7 @@ def set_sensor_active(
         sensor_id=sensor_id,
         action="sensor.activated" if active else "sensor.deactivated",
         target_ref=str(sensor_id),
+        admin_user_id=admin_user_id,
     )
     session.flush()
     return True
@@ -79,6 +83,7 @@ def rotate_sensor_credential(
     new_secret: str | bytes,
     new_label: str,
     expires_at: datetime | None = None,
+    admin_user_id: UUID | None = None,
 ) -> UUID | None:
     """Revoke one credential and stage its replacement atomically."""
     sensor = session.scalar(
@@ -129,6 +134,7 @@ def rotate_sensor_credential(
         sensor_id=sensor_id,
         action="sensor.credential_rotated",
         target_ref=str(replacement.id),
+        admin_user_id=admin_user_id,
     )
     session.flush()
     return replacement.id
@@ -140,6 +146,7 @@ def revoke_sensor_credential(
     tenant_id: UUID,
     sensor_id: UUID,
     credential_id: UUID,
+    admin_user_id: UUID | None = None,
 ) -> bool:
     """Revoke one credential without changing other credentials or sensor state."""
     credential = session.scalar(
@@ -159,6 +166,7 @@ def revoke_sensor_credential(
         sensor_id=sensor_id,
         action="sensor.credential_revoked",
         target_ref=str(credential_id),
+        admin_user_id=admin_user_id,
     )
     session.flush()
     return True
