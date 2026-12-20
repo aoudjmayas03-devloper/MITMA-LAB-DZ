@@ -1,3 +1,4 @@
+import base64
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from uuid import uuid4
@@ -11,6 +12,8 @@ from app.oidc_pre_auth import OIDCLoginCallbackContext
 
 NOW = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
 NONCE = "synthetic-oidc-nonce"
+VERIFIER = "a" * 43
+CHALLENGE = base64.urlsafe_b64encode(sha256(VERIFIER.encode("ascii")).digest()).rstrip(b"=").decode("ascii")
 
 
 def config():
@@ -29,8 +32,8 @@ def callback_context():
         tenant_id=uuid4(),
         nonce_hash=sha256(NONCE.encode("utf-8")).digest(),
         nonce=NONCE,
-        pkce_challenge="synthetic-challenge",
-        pkce_verifier="synthetic-pkce-verifier",
+        pkce_challenge=CHALLENGE,
+        pkce_verifier=VERIFIER,
     )
 
 
@@ -93,7 +96,7 @@ async def test_exchange_uses_exact_redirect_and_server_pkce_then_returns_identit
         "grant_type": "authorization_code",
         "code": "synthetic-authorization-code",
         "redirect_uri": config().redirect_uri,
-        "code_verifier": "synthetic-pkce-verifier",
+        "code_verifier": VERIFIER,
     }
     assert client.parse_args["nonce"] == NONCE
     assert client.parse_args["leeway"] == 60
@@ -179,7 +182,30 @@ async def test_rejects_none_or_unapproved_id_token_signing_algorithm():
 
 
 @pytest.mark.asyncio
-async def test_rejects_invalid_code_and_inconsistent_nonce_context():
+async def test_rejects_inconsistent_pkce_context_before_network_exchange():
+    client = FakeAuthlibClient(claims=valid_claims())
+    broken = callback_context()
+    broken = OIDCLoginCallbackContext(
+        tenant_id=broken.tenant_id,
+        nonce_hash=broken.nonce_hash,
+        nonce=broken.nonce,
+        pkce_challenge="B" * 43,
+        pkce_verifier=broken.pkce_verifier,
+    )
+    with pytest.raises(ValueError, match="PKCE context"):
+        asyncio.run(
+            exchange_and_verify_oidc_callback(
+                client,
+                broken,
+                authorization_code="synthetic-authorization-code",
+                config=config(),
+                now=NOW,
+            )
+        )
+    assert client.fetch_args is None
+
+
+def test_rejects_invalid_code_and_inconsistent_nonce_context():
     client = FakeAuthlibClient(claims=valid_claims())
     with pytest.raises(ValueError, match="Authorization code"):
         await exchange_and_verify_oidc_callback(
