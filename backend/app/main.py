@@ -1,7 +1,11 @@
 """MITMA LAB DZ API entry point."""
+from dataclasses import asdict
+
 from fastapi import FastAPI
 
 from .ai_engine import AIAnalysisResult, SyntheticTelemetryWindow, analyze_synthetic_window
+from .ai_evaluation import evaluate_synthetic_dataset
+from .ai_synthetic_dataset import build_synthetic_dataset
 from .detection import analyze_synthetic_indicator
 from .schemas import Finding, SyntheticIndicator
 
@@ -11,7 +15,7 @@ app = FastAPI(
         "Defensive network-security research API. "
         "Analysis endpoints accept synthetic indicators only."
     ),
-    version="0.1.0",
+    version="0.2.0",
 )
 
 
@@ -38,3 +42,22 @@ def preview_analysis(event: SyntheticIndicator) -> Finding:
 def analyze_synthetic_telemetry(event: SyntheticTelemetryWindow) -> AIAnalysisResult:
     """Return an explainable score for a synthetic feature window only."""
     return analyze_synthetic_window(event)
+
+
+@app.get(
+    "/api/v1/ai/evaluation-synthetic",
+    tags=["experimental-ai"],
+)
+def synthetic_evaluation_report() -> dict[str, int | float | str]:
+    """Return reproducible evaluation metrics for built-in synthetic fixtures."""
+    report = asdict(
+        evaluate_synthetic_dataset(
+            build_synthetic_dataset(benign_count=50, anomalous_count=50),
+            review_threshold=0.35,
+        )
+    )
+    return {
+        "dataset": "synthetic_only",
+        "review_threshold": 0.35,
+        **report,
+    }
