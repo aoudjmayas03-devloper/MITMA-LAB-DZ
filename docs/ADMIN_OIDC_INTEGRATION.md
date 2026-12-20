@@ -5,10 +5,13 @@
 This document defines the integration contract for a future administrator sign-in
 flow. It is a design and implementation checklist, not an implemented login
 system. The repository currently has tenant-scoped external identity mapping,
-RBAC services, and hashed server-side session services. It does not yet have an
-OIDC client, token validation middleware, login/callback/logout routes, cookies,
-CSRF middleware, or browser integration. Do not expose administrative routes
-until those pieces are implemented and reviewed together.
+RBAC services, hashed server-side administrator-session primitives, OIDC
+transaction primitives, post-verification claim checks, and an Authlib client
+registration factory. It does not yet have a complete OIDC browser flow,
+server-side pre-authentication transaction adapter, token-validation middleware,
+login/callback/logout routes, cookie integration, CSRF middleware, or browser
+integration. Do not expose administrative routes until those pieces are
+implemented and reviewed together.
 
 ## Trust boundaries
 
