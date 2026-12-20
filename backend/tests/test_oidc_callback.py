@@ -215,7 +215,7 @@ async def test_rejects_missing_id_token():
             return {"access_token": "synthetic-access-token"}
 
     client = MissingIDTokenClient(claims=valid_claims())
-    with pytest.raises(ValueError, match="did not contain an ID token"):
+    with pytest.raises(ValueError, match="did not contain a valid ID token"):
         await exchange_and_verify_oidc_callback(
             client,
             callback_context(),
