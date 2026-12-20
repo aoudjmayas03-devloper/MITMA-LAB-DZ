@@ -71,6 +71,7 @@ def test_oidc_state_is_one_time_and_nonce_is_verified_by_hash():
         assert consumed.tenant_id == tenant.id
         assert consumed.pkce_challenge == started.pkce_challenge
         assert consumed.pkce_verifier == started.pkce_verifier
+        assert consumed.nonce == started.nonce
         assert validate_oidc_nonce(
             expected_hash=consumed.nonce_hash, presented_nonce=started.nonce,
         )
@@ -150,6 +151,9 @@ def test_pkce_verifier_is_encrypted_at_rest_and_wrong_key_fails_closed():
         assert stored is not None
         assert stored.pkce_verifier_ciphertext != started.pkce_verifier.encode("ascii")
         assert started.pkce_verifier.encode("ascii") not in stored.pkce_verifier_ciphertext
+        assert stored.nonce_ciphertext is not None
+        assert stored.nonce_ciphertext != started.nonce.encode("ascii")
+        assert started.nonce.encode("ascii") not in stored.nonce_ciphertext
         assert consume_oidc_transaction(
             session, state=started.state, browser_binding_token=started.browser_binding_token,
             pkce_encryption_key=wrong_key, now=now,
