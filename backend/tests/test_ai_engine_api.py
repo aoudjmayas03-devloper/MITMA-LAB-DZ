@@ -54,3 +54,16 @@ def test_synthetic_analysis_api_rejects_unexpected_input_fields():
     response = client.post("/api/v1/ai/analyze-synthetic", json=payload)
 
     assert response.status_code == 422
+
+
+def test_openapi_publishes_strict_score_component_contract():
+    schema = app.openapi()
+    component = schema["components"]["schemas"]["ScoreComponent"]
+    assert component["additionalProperties"] is False
+    assert set(component["required"]) == {
+        "name", "observed_value", "normalized_value", "weight", "contribution"
+    }
+    analysis = schema["components"]["schemas"]["AIAnalysisResult"]
+    assert analysis["properties"]["score_breakdown"]["items"]["$ref"] == (
+        "#/components/schemas/ScoreComponent"
+    )
