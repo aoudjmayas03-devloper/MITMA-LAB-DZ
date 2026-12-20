@@ -24,8 +24,12 @@ def _single(values: dict[str, list[str]], key: str) -> str | None:
 
 def parse_oidc_callback_parameters(
     query_pairs: Sequence[tuple[str, str]],
+    *,
+    expected_issuer: str,
 ) -> OIDCCallbackParameters:
     """Extract one state and one code; reject errors, duplicates, and bad input."""
+    if not isinstance(expected_issuer, str) or not expected_issuer:
+        raise ValueError("Trusted OIDC issuer is required.")
     if not isinstance(query_pairs, Sequence) or isinstance(query_pairs, (str, bytes)):
         raise TypeError("OIDC callback query must be a sequence of key/value pairs.")
     values: dict[str, list[str]] = {}
@@ -43,6 +47,9 @@ def parse_oidc_callback_parameters(
     if _single(values, "error") is not None:
         # Do not surface or log untrusted error_description text.
         raise ValueError("OIDC provider returned an authorization error.")
+    response_issuer = _single(values, "iss")
+    if response_issuer is not None and response_issuer != expected_issuer:
+        raise ValueError("OIDC callback issuer does not match trusted configuration.")
 
     state = _single(values, "state")
     code = _single(values, "code")
