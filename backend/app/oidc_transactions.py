@@ -12,6 +12,7 @@ import secrets
 from hmac import compare_digest
 from uuid import UUID, uuid4
 
+from cryptography.fernet import Fernet, InvalidToken
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
@@ -32,6 +33,7 @@ class ConsumedOIDCTransaction:
     tenant_id: UUID
     nonce_hash: bytes
     pkce_challenge: str
+    pkce_verifier: str
 
 
 def _utc(value: datetime) -> datetime:
@@ -51,14 +53,25 @@ def _pkce_challenge(verifier: str) -> str:
     return base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
 
 
+def _fernet(key: bytes) -> Fernet:
+    if not isinstance(key, bytes):
+        raise ValueError("PKCE encryption key must be bytes.")
+    try:
+        return Fernet(key)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("PKCE encryption key must be a valid Fernet key.") from exc
+
+
 def begin_oidc_transaction(
     session: Session,
     *,
     tenant_id: UUID,
+    pkce_encryption_key: bytes,
     now: datetime | None = None,
     lifetime: timedelta = timedelta(minutes=5),
 ) -> OIDCTransactionStart:
-    """Create state/nonce and an S256 challenge for one short-lived login."""
+    """Create a short-lived login transaction and encrypt its PKCE verifier."""
+    cipher = _fernet(pkce_encryption_key)
     if lifetime <= timedelta(0) or lifetime > timedelta(minutes=10):
         raise ValueError("OIDC transaction lifetime must be between 0 and 10 minutes.")
     if session.get(Tenant, tenant_id) is None:
@@ -74,6 +87,7 @@ def begin_oidc_transaction(
         state_hash=_digest(state),
         nonce_hash=_digest(nonce),
         pkce_challenge=challenge,
+        pkce_verifier_ciphertext=cipher.encrypt(verifier.encode("ascii")),
         created_at=current,
         expires_at=current + lifetime,
         consumed_at=None,
@@ -93,9 +107,11 @@ def consume_oidc_transaction(
     session: Session,
     *,
     state: str,
+    pkce_encryption_key: bytes,
     now: datetime | None = None,
 ) -> ConsumedOIDCTransaction | None:
-    """Atomically consume valid state once; caller must commit its transaction."""
+    """Decrypt and atomically consume valid state once; caller must commit."""
+    cipher = _fernet(pkce_encryption_key)
     try:
         state_hash = _digest(state)
     except ValueError:
@@ -106,7 +122,13 @@ def consume_oidc_transaction(
             AdminAuthTransaction.state_hash == state_hash
         )
     )
-    if record is None:
+    if record is None or record.pkce_verifier_ciphertext is None:
+        return None
+    try:
+        verifier = cipher.decrypt(record.pkce_verifier_ciphertext).decode("ascii")
+    except (InvalidToken, UnicodeDecodeError):
+        return None
+    if _pkce_challenge(verifier) != record.pkce_challenge:
         return None
     result = session.execute(
         update(AdminAuthTransaction)
@@ -125,6 +147,7 @@ def consume_oidc_transaction(
         tenant_id=record.tenant_id,
         nonce_hash=record.nonce_hash,
         pkce_challenge=record.pkce_challenge,
+        pkce_verifier=verifier,
     )
 
 
