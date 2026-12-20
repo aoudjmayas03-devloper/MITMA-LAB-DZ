@@ -265,8 +265,8 @@ short-lived, host-only, Secure, HttpOnly cookie with an explicit SameSite
 policy and narrow path. The callback adapter must present that cookie value
 alongside state; the service compares its digest in constant time before
 allowing transaction consumption. Missing or incorrect bindings fail closed.
-The cookie integration, browser routes, callback flow, and deployment cookie
-policy are not yet implemented. Existing pre-migration rows have no binding
+The cookie integration and browser routes are not yet implemented. The route-free
+server-side authorization URL and callback adapters are documented below. Existing pre-migration rows have no binding
 digest and cannot be consumed by this stricter service.
 
 ## Runtime key loading (implemented)
@@ -306,6 +306,24 @@ maintained OIDC relying-party library and validate issuer, audience, expiry,
 nonce, and PKCE context. Session and transaction writes remain in the
 caller-owned database transaction. Tests use synthetic identities only.
 
+
+## Server-side authorization URL adapter (implemented)
+
+`backend/app/oidc_authorization.py` now builds the provider authorization URL
+from the persisted `OIDCLoginStart` transaction. It supplies the exact
+configured callback URI, transaction state and nonce, and the stored PKCE
+challenge with `S256`. It uses Authlib's lower-level
+`create_authorization_url()` method and does not call the Starlette
+`authorize_redirect()` helper, so it does not store state in a request
+session or generate a second, unrelated PKCE verifier.
+
+Before returning the URL, the adapter rechecks the discovery issuer and
+required HTTPS/code-flow metadata, verifies that Authlib's URL points to the
+configured provider authorization endpoint, and checks that all security
+parameters occur exactly once with their expected values. The raw PKCE
+verifier and browser-binding token are never included in the authorization
+URL. Tests use a fake provider client and synthetic transaction values; no
+external identity provider or browser flow is contacted.
 
 ## Authlib callback adapter (verified against Authlib 1.9.12 source)
 
