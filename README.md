@@ -99,3 +99,5 @@ Project documentation will progressively be available in Arabic, French, and Eng
 - **OIDC post-verification claim checks:** issuer, subject, audience/authorized-party, time claims, and nonce checks that run only after a vetted relying-party library verifies the token signature. No token parsing or signature verification is implemented by this helper.
 
 - **Authlib OIDC client registration:** a configured relying-party client can be constructed from trusted deployment settings. This does not enable login routes or browser sessions; see the OIDC integration plan for the required server-side transaction/session adapter.
+
+- **OIDC verified identity resolution:** post-verification claims are checked before resolving an active administrator by exact issuer/subject within the selected tenant. This adapter accepts only claims already verified by Authlib or another maintained relying-party library; it does not implement token verification or login routes.
