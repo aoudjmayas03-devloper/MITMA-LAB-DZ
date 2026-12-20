@@ -95,3 +95,5 @@ Project documentation will progressively be available in Arabic, French, and Eng
 - **OIDC transaction primitives:** short-lived state/nonce digests, one-time state consumption, and PKCE S256 challenge support. See [OIDC integration plan](docs/ADMIN_OIDC_INTEGRATION.md).
 
 - **OIDC provider configuration validation:** strict HTTPS issuer/callback checks and exact post-login redirect allowlisting. This is configuration validation, not token validation.
+
+- **OIDC post-verification claim checks:** issuer, subject, audience/authorized-party, time claims, and nonce checks that run only after a vetted relying-party library verifies the token signature. No token parsing or signature verification is implemented by this helper.
