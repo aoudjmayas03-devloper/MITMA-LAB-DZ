@@ -1,0 +1,92 @@
+# MITMA LAB DZ
+
+**A defensive network-security research and engineering project** focused on identifying, correlating, and helping investigate Man-in-the-Middle (MITM) risks.
+
+> **Status:** Early development scaffold. This repository does not yet provide production network monitoring, packet interception, or automatic network countermeasures.
+
+## Mission
+
+Build a privacy-conscious, explainable platform that helps authorized network owners detect suspicious network identity changes and related indicators, preserve trustworthy evidence, and make controlled response decisions.
+
+## Defensive scope
+
+The research programme covers ten related threat families:
+
+1. ARP spoofing / ARP cache poisoning
+2. Rogue DHCP services
+3. DNS spoofing and cache poisoning
+4. LLMNR, NBT-NS, and mDNS poisoning
+5. Evil-twin and rogue Wi-Fi access points
+6. TLS downgrade and certificate-validation failures
+7. SMB authentication relay
+8. BGP route hijacking and route leaks
+9. Unauthorized traffic capture and exposure
+10. Session-token theft and session hijacking
+
+These are related but not all direct MITRE ATT&CK T1557 sub-techniques.
+
+## Design principles
+
+- **Defensive by design:** authorized assets and networks only.
+- **Offline-first:** analysis should remain useful when external connectivity is unavailable.
+- **Explainable detection:** findings should include reasons and data-quality limitations.
+- **Separate confidence and risk:** confidence in a finding is not the same as its potential impact.
+- **Privacy by design:** do not collect passwords, session tokens, private keys, or unnecessary payload content.
+- **Human-governed response:** high-impact actions require explicit authorization.
+- **Forensic integrity:** evidence handling must record provenance and integrity checks.
+
+## Repository layout
+
+```text
+backend/       Python API and defensive analysis core
+docs/          Architecture, scope, and security notes
+.github/       Continuous integration
+```
+
+## Quick start
+
+Requirements: Python 3.11 or newer.
+
+```bash
+python -m venv .venv
+# Windows PowerShell:
+.venv\Scripts\Activate.ps1
+# Linux/macOS:
+source .venv/bin/activate
+
+python -m pip install -r backend/requirements.txt
+uvicorn app.main:app --app-dir backend --reload
+```
+
+Open the interactive API documentation at `http://127.0.0.1:8000/docs`.
+
+Run tests:
+
+```bash
+python -m pip install pytest httpx
+pytest -q backend/tests
+```
+
+## Current API
+
+- `GET /health` — service health.
+- `POST /api/v1/analysis/preview` — evaluates a **synthetic, non-operational** indicator record using transparent demonstration rules. It does not inspect a live network or perform an attack.
+
+## Development roadmap
+
+1. Establish validated schemas, tests, and safe synthetic fixtures.
+2. Add authenticated sensor identity and tenant isolation.
+3. Add event persistence, migrations, and idempotent ingestion.
+4. Add explainable detection engines for additional threat families.
+5. Add evidence provenance, access controls, and audit trails.
+6. Add analyst dashboard and controlled response workflows.
+
+## Safety and responsible use
+
+Use this project only for defensive research and systems/networks for which you have explicit authorization. The initial version deliberately excludes packet interception, credential collection, exploit execution, stealth, and automatic disruptive actions. Synthetic test data is preferred.
+
+See [Security Policy](SECURITY.md), [Architecture](docs/ARCHITECTURE.md), and [Research Scope](docs/RESEARCH_SCOPE.md).
+
+## Language
+
+Project documentation will progressively be available in Arabic, French, and English.
