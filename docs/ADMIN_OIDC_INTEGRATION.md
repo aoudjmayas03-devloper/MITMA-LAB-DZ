@@ -56,7 +56,7 @@ identity pair and tenant.
 
 ## Provider configuration
 
-Keep provider configuration server-side and deployment-specific:
+Keep provider configuration server-side and deployment-specific. A syntactically valid HTTPS issuer URL is not automatically trusted: compare the discovered metadata issuer exactly to this configured issuer, and reject any mismatch. The configured value itself must come from trusted deployment configuration, never a request:
 
 - Exact issuer URL (no wildcard or suffix matching).
 - Client ID and confidential-client secret, if the selected flow requires one.
