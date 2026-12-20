@@ -23,6 +23,7 @@ def setup_context():
     tenant_id, sensor_id = uuid4(), uuid4()
     with Session(engine) as session:
         session.add(Tenant(id=tenant_id, name="Lab tenant"))
+        session.flush()
         session.add(Sensor(id=sensor_id, tenant_id=tenant_id, label="Lab sensor"))
         session.add(Asset(tenant_id=tenant_id, asset_ref="router-01", label="Router"))
         session.commit()
