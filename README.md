@@ -25,6 +25,10 @@ The research programme covers ten related threat families:
 
 These are related but not all direct MITRE ATT&CK T1557 sub-techniques.
 
+## MITM detection coverage
+
+A defensive coverage catalogue tracks ten related threat families. Five currently have synthetic metadata prototypes; five remain planned pending authorized telemetry and independent evaluation. This is a research roadmap, not a claim that all ten are detected today. See [MITM threat-family coverage](docs/AI_DETECTION_ENGINE.md#mitm-threat-family-coverage-catalogue).
+
 ## Design principles
 
 - **Defensive by design:** authorized assets and networks only.
