@@ -186,3 +186,22 @@ enforce its configured algorithm policy, trusted JWKS provenance, TLS
 verification, and library-level token validation before passing claims here.
 The helper also does not replace provider discovery, authorization-code
 exchange, or secure PKCE verifier storage.
+
+## Authlib client registration (implemented)
+
+`backend/app/oidc_client.py` now registers a Starlette-compatible Authlib OIDC
+client using only the deployment-configured issuer, client ID, callback
+configuration, and confidential client secret. Authlib receives the issuer's
+discovery metadata URL and the `openid` scope. The secret is supplied at
+runtime and must come from deployment secret storage, never source control.
+
+This is client construction only: no discovery request is made during unit
+tests, and no login/callback/logout route is enabled. Do not call
+`authorize_redirect` or `authorize_access_token` in a route until the
+transaction storage and browser session boundary have been integrated and
+reviewed. Authlib's Starlette flow uses the request session to retain
+authorization state and related temporary values; the project must provide a
+properly protected server-side session implementation rather than placing
+PKCE verifiers or other sensitive transaction values in a client-readable
+cookie. The existing OIDC transaction table and session service still require
+a deliberate adapter before a browser flow can be enabled.
