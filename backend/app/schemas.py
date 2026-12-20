@@ -51,3 +51,32 @@ class SyntheticEvaluationReport(BaseModel):
     recall: float = Field(ge=0.0, le=1.0)
     specificity: float = Field(ge=0.0, le=1.0)
     f1_score: float = Field(ge=0.0, le=1.0)
+
+
+
+class ScenarioEvaluationReport(BaseModel):
+    """Synthetic-only metrics for one indicator family."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    scenario: Literal[
+        "arp_identity_change",
+        "unexpected_dhcp_server",
+        "dns_resolver_change",
+        "unknown_wifi_access_point",
+        "certificate_validation_failure",
+    ]
+    sample_count: int = Field(ge=1)
+    true_positive: int = Field(ge=0)
+    false_positive: int = Field(ge=0)
+    true_negative: int = Field(ge=0)
+    false_negative: int = Field(ge=0)
+    accuracy: float = Field(ge=0.0, le=1.0)
+    precision: float = Field(ge=0.0, le=1.0)
+    recall: float = Field(ge=0.0, le=1.0)
+    specificity: float = Field(ge=0.0, le=1.0)
+    f1_score: float = Field(ge=0.0, le=1.0)
+
+
+# Extend the top-level report with per-scenario diagnostics.
+SyntheticEvaluationReport.model_rebuild()
