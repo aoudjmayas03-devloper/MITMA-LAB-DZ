@@ -93,12 +93,18 @@ class AuditRecord(Base):
             ["sensors.tenant_id", "sensors.id"],
             name="fk_audit_sensor_same_tenant",
         ),
+        ForeignKeyConstraint(
+            ["tenant_id", "admin_user_id"],
+            ["admin_users.tenant_id", "admin_users.id"],
+            name="fk_audit_admin_same_tenant",
+        ),
         Index("ix_audit_tenant_created", "tenant_id", "created_at"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
     tenant_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
     sensor_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    admin_user_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
     actor_type: Mapped[str] = mapped_column(String(24), nullable=False)
     action: Mapped[str] = mapped_column(String(64), nullable=False)
     target_ref: Mapped[str] = mapped_column(String(96), nullable=False)
@@ -172,3 +178,41 @@ class SensorEventFamilyGrant(Base):
     tenant_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
     sensor_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     event_family: Mapped[str] = mapped_column(String(48), nullable=False)
+
+
+class AdminUser(Base):
+    """Tenant-scoped administrator identity; authentication is provided externally."""
+    __tablename__ = "admin_users"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_admin_user_tenant_id"),
+        UniqueConstraint("tenant_id", "email_normalized", name="uq_admin_user_tenant_email"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    email_normalized: Mapped[str] = mapped_column(String(254), nullable=False)
+    display_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    role: Mapped[str] = mapped_column(String(32), nullable=False)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class AdminPermissionGrant(Base):
+    """Explicit custom permission grant, always scoped to one tenant administrator."""
+    __tablename__ = "admin_permission_grants"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "admin_user_id"],
+            ["admin_users.tenant_id", "admin_users.id"],
+            name="fk_admin_permission_user_same_tenant",
+        ),
+        UniqueConstraint(
+            "tenant_id", "admin_user_id", "permission",
+            name="uq_admin_permission_grant",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    admin_user_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    permission: Mapped[str] = mapped_column(String(64), nullable=False)
