@@ -4,10 +4,20 @@ from dataclasses import asdict
 from fastapi import FastAPI
 
 from .ai_engine import AIAnalysisResult, SyntheticTelemetryWindow, analyze_synthetic_window
-from .ai_evaluation import (\n    evaluate_synthetic_dataset,\n    evaluate_synthetic_dataset_by_scenario,\n    evaluate_threshold_sweep,\n)
+from .ai_evaluation import (
+    evaluate_synthetic_dataset,
+    evaluate_synthetic_dataset_by_scenario,
+    evaluate_threshold_sweep,
+)
 from .ai_synthetic_dataset import build_synthetic_dataset
 from .detection import analyze_synthetic_indicator
-from .schemas import (\n    Finding,\n    ScenarioEvaluationReport,\n    SyntheticEvaluationReport,\n    SyntheticIndicator,\n    ThresholdEvaluationReport,\n)
+from .schemas import (
+    Finding,
+    ScenarioEvaluationReport,
+    SyntheticEvaluationReport,
+    SyntheticIndicator,
+    ThresholdEvaluationReport,
+)
 
 app = FastAPI(
     title="MITMA LAB DZ",
