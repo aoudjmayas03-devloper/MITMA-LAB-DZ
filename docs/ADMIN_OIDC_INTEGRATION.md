@@ -208,3 +208,18 @@ properly protected server-side session implementation rather than placing
 PKCE verifiers or other sensitive transaction values in a client-readable
 cookie. The existing OIDC transaction table and session service still require
 a deliberate adapter before a browser flow can be enabled.
+
+## Verified identity resolution adapter (implemented)
+
+`backend/app/oidc_identity.py` now composes the post-verification claim
+checks with the existing tenant-scoped external identity lookup. It rejects
+invalid issuer, audience, time, or nonce claims before attempting the database
+lookup, and it returns no administrator for unknown, inactive, or
+cross-tenant identities. Synthetic tests cover these boundaries.
+
+This adapter is not a token verifier. Its `verified_claims` argument is a
+strict trust boundary: callers must pass claims only after Authlib has
+successfully validated the ID-token signature and cryptographic profile.
+The adapter does not exchange authorization codes, persist PKCE verifiers,
+create browser sessions, or expose HTTP routes. It must not be wired directly
+to unverified decoded JWT payloads.
