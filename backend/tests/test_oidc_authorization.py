@@ -1,4 +1,6 @@
 import asyncio
+import base64
+from hashlib import sha256
 from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
@@ -25,7 +27,7 @@ def transaction():
         tenant_id=uuid4(),
         state="synthetic-state",
         nonce="synthetic-nonce",
-        pkce_challenge="synthetic-s256-challenge",
+        pkce_challenge=base64.urlsafe_b64encode(sha256(b"synthetic").digest()).rstrip(b"=").decode("ascii"),
         browser_binding_token="synthetic-browser-binding",
     )
 
@@ -132,6 +134,24 @@ def test_rejects_duplicate_or_modified_security_parameters():
                 DuplicateStateClient(), transaction(), config=config(), production=True
             )
         )
+
+
+def test_rejects_invalid_s256_challenge_before_discovery():
+    client = FakeAuthorizationClient()
+    started = OIDCLoginStart(
+        tenant_id=uuid4(),
+        state="synthetic-state",
+        nonce="synthetic-nonce",
+        pkce_challenge="not-a-valid-s256-challenge",
+        browser_binding_token="synthetic-browser-binding",
+    )
+    with pytest.raises(ValueError, match="valid S256 challenge"):
+        asyncio.run(
+            build_oidc_authorization_url(
+                client, started, config=config(), production=True
+            )
+        )
+    assert client.args is None
 
 
 def test_rejects_wrong_transaction_type():
