@@ -93,3 +93,5 @@ See [Security Policy](SECURITY.md), [Architecture](docs/ARCHITECTURE.md), [Resea
 Project documentation will progressively be available in Arabic, French, and English.
 
 - **OIDC transaction primitives:** short-lived state/nonce digests, one-time state consumption, and PKCE S256 challenge support. See [OIDC integration plan](docs/ADMIN_OIDC_INTEGRATION.md).
+
+- **OIDC provider configuration validation:** strict HTTPS issuer/callback checks and exact post-login redirect allowlisting. This is configuration validation, not token validation.
