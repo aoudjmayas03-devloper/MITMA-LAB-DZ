@@ -329,14 +329,18 @@ The callback adapter performs these checks in order:
    that the nonce matches the stored nonce digest.
 2. It loads provider discovery metadata and requires an exact match between
    discovered and configured issuer.
-3. It rejects missing or unsupported ID-token signing algorithms; the accepted
+3. It validates the discovery authorization, token, and JWKS endpoints as
+   absolute HTTPS URLs without embedded credentials or fragments; it requires
+   Authorization Code support, advertised PKCE S256, and the configured
+   `client_secret_basic` method when the provider publishes supported methods.
+4. It rejects missing or unsupported ID-token signing algorithms; the accepted
    allowlist excludes `none` and symmetric HMAC algorithms.
-4. It exchanges the authorization code using the confidential registered
+5. It exchanges the authorization code using the confidential registered
    client, exact configured redirect URI, and transaction-bound PKCE verifier.
-5. It calls Authlib's `parse_id_token()`, which verifies the signature against
+6. It calls Authlib's `parse_id_token()`, which verifies the signature against
    provider JWKS and validates OIDC claims including issuer, audience, time
    claims, and nonce.
-6. It applies MITMA's additional issuer/client/nonce checks and returns only
+7. It applies MITMA's additional issuer/client/nonce checks and returns only
    the immutable verified issuer/subject identity. Access tokens and ID tokens
    are not returned or persisted by this adapter.
 
