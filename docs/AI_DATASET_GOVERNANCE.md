@@ -1,0 +1,84 @@
+# AI Dataset Governance and Training Readiness
+
+## Purpose
+
+This document defines the evidence required before MITMA LAB DZ may train or
+claim performance for a learned detection model. The current detector remains a
+transparent, weighted research baseline. The built-in benchmark is synthetic
+and must not be represented as field data.
+
+## Dataset admission gate
+
+A dataset may enter a future research pipeline only when all of the following
+are documented and reviewed:
+
+- The contributor owns the data or has explicit written authorization to use it
+  for this specific research purpose.
+- Collection scope, dates, environment, and permitted processing are recorded.
+- Each sample has a stable pseudonymous sample identifier and a documented
+  label source.
+- Labels distinguish confirmed benign, confirmed incident, and uncertain or
+  unlabelled observations. Uncertain samples are not silently forced into a
+  binary class.
+- Features are limited to privacy-preserving metadata summaries. Passwords,
+  session tokens, private keys, message contents, and packet payloads are
+  prohibited.
+- Retention, deletion, access control, and any sharing restrictions are defined.
+- A reviewer who did not create the labels checks a sample of the annotations.
+
+A dataset that fails any gate remains excluded from model training.
+
+## Minimum dataset card
+
+For every admitted dataset, record:
+
+| Field | Required description |
+|---|---|
+| Dataset ID and version | Stable identifier and immutable version |
+| Owner / authorization | Data owner and evidence of permission |
+| Collection context | Authorized environment and collection window |
+| Feature schema | Exact feature names, types, bounds, and units |
+| Label policy | Label definitions, evidence source, and uncertainty handling |
+| Coverage | Counts by class, scenario, environment, and time window |
+| Missingness | Missing, malformed, and excluded sample rates |
+| Privacy review | Sensitive fields excluded and retention policy |
+| Known limitations | Sampling bias, blind spots, and unrepresented cases |
+| Reviewer | Independent review and approval record |
+
+## Leakage-resistant evaluation
+
+- Split by environment, asset group, and time window where applicable; do not
+  randomly split near-duplicate observations from the same event across train
+  and test.
+- Keep a final holdout set untouched until model and threshold decisions are
+  frozen.
+- Fit preprocessing and feature selection on training data only.
+- Tune thresholds on validation data, never on the final holdout.
+- Report class counts, confusion matrices, precision, recall, specificity, F1,
+  and confidence intervals where sample size supports them.
+- Report per-scenario and per-environment performance, not only a single
+  aggregate score.
+- Compare every candidate model with the current transparent baseline.
+- Record false-positive review burden and false-negative analysis.
+- Repeat evaluation on a later time window to examine drift.
+
+## Model release gates
+
+A learned model is not eligible for release until it has:
+
+1. An approved dataset card and authorization record.
+2. Reproducible preprocessing, training configuration, and versioned artifacts.
+3. Leakage-resistant train, validation, and holdout evaluation.
+4. Independent review of labels and failure cases.
+5. Documented threshold rationale and uncertainty limitations.
+6. A safe deployment plan with analyst oversight and rollback.
+7. No autonomous disruptive response actions.
+
+## Current status
+
+The repository does not yet contain an authorized real-world labelled dataset,
+a trained model artifact, or validated field-performance results. Synthetic
+fixtures are used only for software correctness, explainability, and
+engineering experiments. The next AI milestone is dataset authorization and
+governance, not claiming that synthetic training has produced a production
+model.
