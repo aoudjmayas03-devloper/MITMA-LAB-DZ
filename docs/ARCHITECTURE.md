@@ -38,10 +38,11 @@ The diagram is a target architecture, not a statement that these services are al
 The first scaffold contains:
 - FastAPI application and health endpoint.
 - Strict Pydantic schema for a small set of synthetic indicators.
+- A separate defensive event envelope with an allowlisted event family, UUID event ID, bounded asset reference, timezone-aware observation time, and no arbitrary payload field.
 - Transparent demonstration rule function.
 - Tests for API behavior and rejection of unexpected fields.
 
-It intentionally has no live sensor ingestion, packet capture, credential handling, database, or network response capability.
+It intentionally has no live sensor ingestion, sensor enrollment, credential handling, database, packet capture, or network response capability. The event envelope is validation-only and does not authenticate a source.
 
 ## Planned trust boundaries
 
