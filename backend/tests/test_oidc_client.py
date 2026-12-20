@@ -25,6 +25,9 @@ def test_registers_authlib_oidc_client_without_network_access():
         production=True,
     )
     assert client is not None
+    assert callable(client.load_server_metadata)
+    assert callable(client.fetch_access_token)
+    assert callable(client.parse_id_token)
 
 
 def test_rejects_missing_client_secret():
