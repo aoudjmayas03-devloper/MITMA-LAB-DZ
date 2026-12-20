@@ -7,7 +7,9 @@ from sqlalchemy.orm import Session
 from app.admin_sessions import (
     issue_admin_session,
     revoke_admin_session,
+    rotate_session_csrf_token,
     validate_admin_session,
+    validate_session_csrf_token,
 )
 from app.admin_rbac import AdminPrincipal
 from app.persistence import AdminPermissionGrant, AdminSession, AdminUser, AuditRecord, Base, Tenant
@@ -229,3 +231,84 @@ def test_validation_reloads_role_and_custom_permissions_each_time():
         assert "sensors.manage" not in refreshed_again.principal.custom_permissions
     engine.dispose()
 
+
+
+
+def test_csrf_token_is_bound_to_session_and_only_digest_is_stored():
+    engine = setup_db()
+    now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
+    with Session(engine) as session:
+        _tenant, _admin, principal = seed_admin(session)
+        issued = issue_admin_session(session, authenticated_admin=principal, now=now)
+        stored = session.get(AdminSession, issued.session_id)
+        assert stored.csrf_token_hash is not None
+        assert len(stored.csrf_token_hash) == 32
+        assert stored.csrf_token_hash != issued.csrf_token.encode()
+        assert validate_session_csrf_token(
+            session, session_id=issued.session_id,
+            presented_token=issued.csrf_token, now=now + timedelta(minutes=1),
+        )
+        assert not validate_session_csrf_token(
+            session, session_id=uuid4(),
+            presented_token=issued.csrf_token, now=now + timedelta(minutes=1),
+        )
+        assert not validate_session_csrf_token(
+            session, session_id=issued.session_id,
+            presented_token="wrong-token", now=now + timedelta(minutes=1),
+        )
+    engine.dispose()
+
+
+def test_csrf_rotation_invalidates_previous_token_and_revoked_session():
+    engine = setup_db()
+    now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
+    with Session(engine) as session:
+        _tenant, _admin, principal = seed_admin(session)
+        issued = issue_admin_session(session, authenticated_admin=principal, now=now)
+        replacement = rotate_session_csrf_token(
+            session, session_id=issued.session_id, now=now + timedelta(minutes=1),
+        )
+        assert replacement is not None and replacement != issued.csrf_token
+        assert not validate_session_csrf_token(
+            session, session_id=issued.session_id,
+            presented_token=issued.csrf_token, now=now + timedelta(minutes=1),
+        )
+        assert validate_session_csrf_token(
+            session, session_id=issued.session_id,
+            presented_token=replacement, now=now + timedelta(minutes=1),
+        )
+        assert revoke_admin_session(
+            session, bearer_token=issued.bearer_token, now=now + timedelta(minutes=2),
+        )
+        assert not validate_session_csrf_token(
+            session, session_id=issued.session_id,
+            presented_token=replacement, now=now + timedelta(minutes=2),
+        )
+        assert rotate_session_csrf_token(
+            session, session_id=issued.session_id, now=now + timedelta(minutes=2),
+        ) is None
+    engine.dispose()
+
+
+def test_csrf_token_rejected_after_admin_deactivation_or_expiry():
+    engine = setup_db()
+    now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
+    with Session(engine) as session:
+        _tenant, admin, principal = seed_admin(session)
+        issued = issue_admin_session(
+            session, authenticated_admin=principal, now=now,
+            absolute_timeout=timedelta(minutes=2),
+        )
+        admin.active = False
+        session.flush()
+        assert not validate_session_csrf_token(
+            session, session_id=issued.session_id,
+            presented_token=issued.csrf_token, now=now + timedelta(minutes=1),
+        )
+        admin.active = True
+        session.flush()
+        assert not validate_session_csrf_token(
+            session, session_id=issued.session_id,
+            presented_token=issued.csrf_token, now=now + timedelta(minutes=2),
+        )
+    engine.dispose()
