@@ -35,6 +35,8 @@ def setup_db():
 
 def seed_identity(session, *, sensor_active=True, revoked_at=None):
     tenant = Tenant(id=uuid4(), name="Auth Test Tenant")
+    session.add(tenant)
+    session.flush()
     sensor = Sensor(
         id=uuid4(),
         tenant_id=tenant.id,
