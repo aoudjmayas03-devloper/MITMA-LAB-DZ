@@ -1,4 +1,6 @@
 from datetime import datetime, timedelta, timezone
+import hashlib
+from uuid import uuid4
 
 import pytest
 from sqlalchemy import create_engine, event, select
@@ -27,7 +29,7 @@ def setup_db():
 def add_transaction(session, tenant_id, *, expires_at, consumed_at=None):
     record = AdminAuthTransaction(
         tenant_id=tenant_id,
-        state_hash=bytes([len(session.new) + 1]) * 32,
+        state_hash=hashlib.sha256(uuid4().bytes).digest(),
         nonce_hash=b"n" * 32,
         pkce_challenge="synthetic-pkce-challenge",
         created_at=NOW - timedelta(days=2),
