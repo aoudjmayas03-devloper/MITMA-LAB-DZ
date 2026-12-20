@@ -28,3 +28,17 @@ def test_synthetic_evaluation_endpoint_is_reproducible():
     second = client.get("/api/v1/ai/evaluation-synthetic").json()
 
     assert first == second
+
+
+def test_evaluation_endpoint_publishes_strict_response_schema():
+    schema = app.openapi()
+    response_schema = schema["paths"]["/api/v1/ai/evaluation-synthetic"]["get"]["responses"]["200"]["content"]["application/json"]["schema"]
+
+    assert response_schema["$ref"] == "#/components/schemas/SyntheticEvaluationReport"
+    model_schema = schema["components"]["schemas"]["SyntheticEvaluationReport"]
+    assert model_schema["additionalProperties"] is False
+    assert set(model_schema["required"]) == {
+        "dataset", "review_threshold", "sample_count", "true_positive",
+        "false_positive", "true_negative", "false_negative", "accuracy",
+        "precision", "recall", "specificity", "f1_score",
+    }
