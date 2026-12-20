@@ -42,6 +42,7 @@ The active linear chain is:
 - `0003_sensor_scope_grants`
 - `0004_admin_rbac`
 - `0005_admin_external_identity`
+- `0006_admin_sessions`
 
 Keep exactly one root revision and one head unless a deliberate Alembic merge
 revision is added. A duplicate initial schema revision creates multiple heads
