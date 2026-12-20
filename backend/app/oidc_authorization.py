@@ -5,6 +5,7 @@ methods. State, nonce, and PKCE challenge come from the persisted MITMA
 transaction, so the matching verifier remains exclusively server-side.
 """
 from collections.abc import Mapping
+import re
 from urllib.parse import parse_qs, urlsplit
 from typing import Any, Protocol
 
@@ -41,6 +42,11 @@ async def build_oidc_authorization_url(
     validate_oidc_provider_config(config, production=production)
     if not isinstance(transaction, OIDCLoginStart):
         raise TypeError("A server-side OIDC login-start transaction is required.")
+    if (
+        not isinstance(transaction.pkce_challenge, str)
+        or not re.fullmatch(r"[A-Za-z0-9_-]{43}", transaction.pkce_challenge)
+    ):
+        raise ValueError("OIDC transaction does not contain a valid S256 challenge.")
 
     metadata = await client.load_server_metadata()
     if not isinstance(metadata, Mapping):
