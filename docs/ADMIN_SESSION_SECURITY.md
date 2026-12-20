@@ -2,10 +2,12 @@
 
 ## Status
 
-Design specification only. No session cookie, login endpoint, token issuer,
-OIDC callback, or browser authentication route is implemented by this document.
-Administrative HTTP routes remain disabled until the identity and session
-boundary is implemented and independently reviewed.
+The server-side session record, hashed-token issuance, validation, idle/absolute
+expiry checks, account-active checks, and revocation service now exist with tests.
+This remains a service-layer milestone only: no session cookie, login endpoint,
+token issuer, OIDC callback, or browser authentication route is implemented.
+Administrative HTTP routes remain disabled until the complete identity and
+browser session boundary is implemented and independently reviewed.
 
 ## Security objectives
 
@@ -99,3 +101,15 @@ retention before deployment.
 
 This design is not a claim of production readiness or a substitute for a
 formal threat model and deployment-specific security review.
+
+
+## Implemented service-layer controls
+
+The current implementation stores a SHA-256 digest of a randomly generated
+opaque bearer value in `admin_sessions`; the raw value is returned only once
+from the issuance function. Validation reloads the administrator's current
+active state, role, and custom grants from the database, enforces idle and
+absolute expiry, and slides idle expiry without extending absolute expiry.
+Explicit revocation is recorded in the audit history. The service does not
+issue cookies or authenticate a user; issuance must follow a trusted
+authentication boundary.
