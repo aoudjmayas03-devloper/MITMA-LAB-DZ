@@ -76,7 +76,7 @@ pytest -q backend/tests
 
 1. Establish validated schemas, tests, and safe synthetic fixtures. (In progress.)
 2. Add authenticated sensor identity and tenant isolation. (Policy helper and design specification added; credential verification remains unimplemented.)
-3. Add event persistence, migrations, and idempotent ingestion. (Tenant-scoped SQLAlchemy models and schema tests added; database migrations and ingestion remain pending.)
+3. Add event persistence, migrations, and idempotent ingestion. (Tenant-scoped SQLAlchemy models, explicit PostgreSQL/SQLite engine factory, and configuration tests added; migrations and ingestion remain pending.)
 4. Add explainable detection engines for additional threat families.
 5. Add evidence provenance, access controls, and audit trails.
 6. Add analyst dashboard and controlled response workflows.
@@ -85,7 +85,7 @@ pytest -q backend/tests
 
 Use this project only for defensive research and systems/networks for which you have explicit authorization. The initial version deliberately excludes packet interception, credential collection, exploit execution, stealth, and automatic disruptive actions. Synthetic test data is preferred.
 
-See [Security Policy](SECURITY.md), [Architecture](docs/ARCHITECTURE.md), and [Research Scope](docs/RESEARCH_SCOPE.md).
+See [Security Policy](SECURITY.md), [Architecture](docs/ARCHITECTURE.md), [Research Scope](docs/RESEARCH_SCOPE.md), and [Database Configuration](docs/DATABASE_CONFIGURATION.md).
 
 ## Language
 
