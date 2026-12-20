@@ -7,3 +7,4 @@ SQLAlchemy>=2.0,<3.0
 Authlib>=1.6,<2.0
 alembic>=1.13,<2.0
 psycopg[binary]>=3.2,<4.0
+cryptography>=44,<47
