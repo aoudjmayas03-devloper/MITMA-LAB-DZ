@@ -22,7 +22,7 @@ def upgrade() -> None:
     op.create_unique_constraint(
         "uq_admin_external_identity",
         "admin_users",
-        ["identity_provider", "subject_id"],
+        ["tenant_id", "identity_provider", "subject_id"],
     )
 
 
