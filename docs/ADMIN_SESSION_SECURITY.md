@@ -125,3 +125,18 @@ not wired into HTTP middleware and no CSRF token is persisted yet. The future
 route integration must bind each token to its exact server-side session and
 reject state-changing requests that fail token or Origin validation. See
 [CSRF Protection](CSRF_PROTECTION.md) for the integration contract.
+
+
+## Session-bound synchronizer token
+
+The session service now creates a separate random CSRF synchronizer token at
+session issuance and stores only its SHA-256 digest. Validation requires the
+specific server-side session ID and rejects expired, revoked, or inactive
+administrator sessions. Rotation replaces the digest and immediately makes
+the previous token invalid. Legacy session records without a digest are
+rejected for CSRF validation. The raw CSRF token is returned once by the
+service and must be delivered separately from the HttpOnly session cookie.
+
+This is not yet wired to HTTP middleware or browser routes. A future integration
+must obtain the session ID from the trusted server-side session lookup, not from
+an untrusted client-supplied tenant or administrator identity.
