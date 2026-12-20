@@ -118,3 +118,18 @@ fixtures are used only for software correctness, explainability, and
 engineering experiments. The next AI milestone is dataset authorization and
 governance, not claiming that synthetic training has produced a production
 model.
+
+
+## Reproducible training-run manifest
+
+The module `backend/app/ai_training_manifest.py` creates a deterministic
+metadata-only manifest for a proposed future training run. It fingerprints
+the dataset/version identifiers, feature-contract version, algorithm ID,
+random seed, canonicalized configuration, and leakage-resistant partition
+sample-ID lists. It stores partition counts and SHA-256 fingerprints, not
+feature values or raw observations.
+
+The manifest is a reproducibility aid, not a trainer or model registry. It
+does not prove that the dataset is authorized, that the algorithm is valid,
+or that a model has been trained. The release evidence gate remains a
+separate mandatory check, followed by independent human review.
