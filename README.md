@@ -72,13 +72,13 @@ pytest -q backend/tests
 - `GET /health` — service health.
 - `POST /api/v1/analysis/preview` — evaluates a synthetic, non-operational indicator record using transparent demonstration rules.
 - `POST /api/v1/ai/analyze-synthetic` — experimental explainable anomaly scoring for a bounded synthetic feature summary. Returns a score, evidence-quality confidence, an itemized score breakdown, reasons, and limitations. It does not inspect live network traffic.
-- `GET /api/v1/ai/evaluation-synthetic` — returns reproducible global and per-scenario accuracy, precision, recall, specificity, F1, and confusion-matrix counts for 100 built-in synthetic samples only.
+- `GET /api/v1/ai/evaluation-synthetic` — returns reproducible global, per-scenario, and six-point threshold-sweep metrics for 100 built-in synthetic samples only.
 
 ### AI engine status
 
-The first AI-oriented component is `backend/app/ai_engine.py`. Version 0.4 includes per-scenario synthetic benchmark diagnostics; the scorer is still a deterministic weighted anomaly scorer, **not a trained machine-learning model**. It is deliberately limited to synthetic inputs and fails closed when source authorization or baseline quality is insufficient. Its score is a review-priority signal, not an attack probability.
+The first AI-oriented component is `backend/app/ai_engine.py`. Version 0.5 includes per-scenario and threshold-sensitivity synthetic benchmark diagnostics; the scorer is still a deterministic weighted anomaly scorer, **not a trained machine-learning model**. It is deliberately limited to synthetic inputs and fails closed when source authorization or baseline quality is insufficient. Its score is a review-priority signal, not an attack probability.
 
-See [AI Detection Engine — Prototype v0.4](docs/AI_DETECTION_ENGINE.md) for the formula, auditable score breakdown, thresholds, validation boundaries, and next research steps.
+See [AI Detection Engine — Prototype v0.5](docs/AI_DETECTION_ENGINE.md) for the formula, auditable score breakdown, thresholds, validation boundaries, and next research steps.
 
 ## Development roadmap
 
