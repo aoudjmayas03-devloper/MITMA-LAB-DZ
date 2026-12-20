@@ -1,0 +1,101 @@
+# Administrator Session Security Design
+
+## Status
+
+Design specification only. No session cookie, login endpoint, token issuer,
+OIDC callback, or browser authentication route is implemented by this document.
+Administrative HTTP routes remain disabled until the identity and session
+boundary is implemented and independently reviewed.
+
+## Security objectives
+
+- Bind each authenticated session to one immutable administrator identity and
+  one tenant membership loaded by trusted server code.
+- Keep session bearer material out of URLs, logs, analytics, audit metadata,
+  and browser-accessible JavaScript.
+- Support prompt server-side revocation after account deactivation or logout.
+- Prevent cross-site request forgery for cookie-authenticated state changes.
+- Keep authorization decisions server-side and deny by default.
+
+## Session record
+
+A future server-side session store should persist only a cryptographic digest
+of a high-entropy, randomly generated opaque session secret, together with:
+session ID, tenant ID, administrator ID, creation time, last-seen time,
+absolute expiry, idle expiry, revocation time, and a minimal authentication
+context. Never persist the raw bearer secret.
+
+The raw secret should be issued once in a cookie and never returned in API
+JSON. The session lookup must use a constant-time digest comparison where
+applicable and must reject expired, revoked, or malformed records.
+
+## Cookie requirements
+
+For a production HTTPS deployment, the session cookie must be configured with
+'Secure', 'HttpOnly', an appropriate 'SameSite' policy, a narrow path, and no
+unnecessary Domain attribute. Cookie names should use the '__Host-' prefix
+where deployment constraints permit. Do not place session identifiers in
+query strings, fragments, local storage, or application logs.
+
+Local HTTP development must use a separate explicitly non-production
+configuration; it must never silently weaken production cookie settings.
+
+## Lifecycle and rotation
+
+- Issue a fresh session after successful authentication; do not adopt a
+  pre-authentication session identifier.
+- Rotate the session after authentication and any future privilege change.
+- Enforce both idle and absolute expiry on the server.
+- Logout revokes the server-side record before clearing the cookie.
+- Account deactivation must cause session validation to fail immediately,
+  even if a session has not reached its expiry.
+- Password or identity-provider recovery events should trigger session
+  revocation through a trusted administrative workflow.
+- Concurrent-session policy and recovery procedures must be explicitly
+  documented before production.
+
+## CSRF and browser controls
+
+Cookie-authenticated state-changing requests require a CSRF defense, such as
+a synchronizer token bound to the server-side session plus strict Origin
+validation. SameSite is defense-in-depth, not the only CSRF control. Use
+appropriate content security policy and avoid unsafe inline script patterns.
+CORS must use explicit trusted origins and must not combine credentialed
+requests with wildcard origins.
+
+## Authorization boundary
+
+Every administrative request must:
+1. Resolve the session server-side and reject invalid or revoked sessions.
+2. Reload the administrator's current active state, tenant membership, role,
+   and custom grants from the database.
+3. Build the trusted 'AdminPrincipal' from those database values.
+4. Call a permission-checked service function.
+5. Record security-relevant changes in the tenant-scoped audit history.
+
+Never trust tenant IDs, roles, permission lists, or administrator IDs supplied
+by the browser. Do not rely on a long-lived role snapshot inside a session.
+
+## Operational safeguards
+
+Use TLS for all non-local traffic. Apply rate limits to authentication and
+session creation, avoid account-enumeration responses, monitor repeated
+authentication failures, and keep secrets in a managed secret store. Define
+key rotation, database backup protection, incident response, and audit
+retention before deployment.
+
+## Deferred implementation checklist
+
+- Trusted OIDC authorization-code flow with PKCE and exact issuer/audience
+  validation.
+- State and nonce validation, callback allowlisting, and safe redirect policy.
+- Server-side session model and migration with hashed opaque secrets.
+- Secure cookie issuance, rotation, expiry, and revocation.
+- CSRF token and Origin validation middleware.
+- Session invalidation on administrator deactivation and permission changes.
+- Integration tests for replay rejection, expiry, logout, CSRF, and tenant
+  isolation.
+- Security review before enabling any administrative HTTP endpoint.
+
+This design is not a claim of production readiness or a substitute for a
+formal threat model and deployment-specific security review.
