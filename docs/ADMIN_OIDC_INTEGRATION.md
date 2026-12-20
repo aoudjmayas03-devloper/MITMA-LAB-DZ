@@ -312,7 +312,9 @@ caller-owned database transaction. Tests use synthetic identities only.
 `backend/app/oidc_authorization.py` now builds the provider authorization URL
 from the persisted `OIDCLoginStart` transaction. It supplies the exact
 configured callback URI, transaction state and nonce, and the stored PKCE
-challenge with `S256`. It uses Authlib's lower-level
+challenge with `S256`. The callback adapter independently recomputes the
+PKCE challenge from the decrypted verifier and compares it in constant time
+before any token exchange. It uses Authlib's lower-level
 `create_authorization_url()` method and does not call the Starlette
 `authorize_redirect()` helper, so it does not store state in a request
 session or generate a second, unrelated PKCE verifier.
@@ -324,6 +326,18 @@ parameters occur exactly once with their expected values. The raw PKCE
 verifier and browser-binding token are never included in the authorization
 URL. Tests use a fake provider client and synthetic transaction values; no
 external identity provider or browser flow is contacted.
+
+## OIDC callback parameter parser (implemented)
+
+`backend/app/oidc_callback_params.py` extracts exactly one authorization
+`state` and one `code` from parsed query pairs. It rejects duplicate
+security parameters, missing or malformed values, and provider error
+responses. If the optional authorization-response `iss` parameter is present,
+it must exactly match the deployment-configured issuer. Provider-supplied
+error descriptions are never included in returned errors. The parsed state
+and code are excluded from the dataclass representation to reduce accidental
+logging. This parser does not consume state, validate a browser binding, or
+authenticate an identity; those remain separate mandatory server-side steps.
 
 ## Authlib callback adapter (verified against Authlib 1.9.12 source)
 
