@@ -1,17 +1,42 @@
-# AI Detection Engine — Prototype v0.2
+# AI Detection Engine — Prototype v0.3
 
 ## Current implementation
 
 The repository contains a transparent synthetic anomaly-scoring baseline at
 `backend/app/ai_engine.py`. It accepts bounded synthetic feature summaries and
-returns an anomaly score, evidence-quality confidence, review priority, reasons,
-and limitations. Confidence is not an attack probability.
+returns an anomaly score, evidence-quality confidence, review priority, an
+itemized score breakdown, reasons, and limitations. Confidence is not an attack
+probability.
 
-Version 0.2 adds:
+Version 0.3 adds an auditable score breakdown. Each component reports its raw
+observed value, normalized value, fixed weight, and weighted contribution.
+Contributions reconcile to the published total score (within the displayed
+four-decimal precision). If source authorization or baseline quality is
+insufficient, analysis is withheld and no component scores are emitted.
+
+Version 0.2 added:
 
 - `backend/app/ai_synthetic_dataset.py`: deterministic labelled toy samples;
 - `backend/app/ai_evaluation.py`: dependency-free confusion-matrix metrics;
-- tests for reproducibility, metric bounds, invalid inputs, and determinism. The read-only `GET /api/v1/ai/evaluation-synthetic` endpoint exposes the same fixed 100-sample synthetic benchmark as a JSON report.
+- a read-only `GET /api/v1/ai/evaluation-synthetic` endpoint exposing a fixed
+  100-sample synthetic benchmark;
+- tests for reproducibility, metric bounds, invalid inputs, and determinism.
+
+## Explainable score
+
+The prototype score is the sum of four weighted contributions:
+
+| Component | Normalization | Weight |
+|---|---|---:|
+| Baseline deviation | Input is already bounded from 0 to 1 | 0.50 |
+| Corroborating signals | `min(signal_count / 4, 1)` | 0.25 |
+| Repeated observations | `min(observation_count / 5, 1)` | 0.15 |
+| Baseline quality | `min(reference_sample_count / 100, 1)` | 0.10 |
+
+The API response names these components and includes `observed_value`,
+`normalized_value`, `weight`, and `contribution` for each one. The score is
+rounded to four decimal places. This is an engineering explanation of the
+implemented rule, not a causal explanation learned from data.
 
 ## Synthetic evaluation dataset
 
@@ -25,30 +50,19 @@ ground-truth observations, representative network measurements, or evidence of
 real-world detection performance. Results must be described only as synthetic
 engineering checks.
 
-## Metrics
+## Metrics and thresholds
 
-The evaluator reports:
-
-- true positives and false positives;
-- true negatives and false negatives;
-- accuracy, precision, recall, specificity, and F1.
-
-The default review threshold is 0.35, matching the current analyst-review
-boundary. These metrics evaluate whether the prototype score crosses that
-threshold on the supplied labelled fixtures. They do not establish model
-generalization, calibrated probabilities, or production readiness.
-
-## Existing score and thresholds
-
-The score combines baseline deviation (0.50), corroborating signals (0.25),
-repeated observations (0.15), and baseline quality (0.10). The current
-thresholds remain initial engineering defaults:
+The evaluator reports true positives, false positives, true negatives, false
+negatives, accuracy, precision, recall, specificity, and F1. The default review
+threshold is 0.35. Current score bands are:
 
 - below 0.35: baseline-consistent;
 - 0.35 to below 0.65: analyst review recommended;
 - 0.65 and above: high-priority analyst review.
 
-They have not been empirically calibrated.
+These weights and thresholds are uncalibrated research defaults. Synthetic
+metrics do not establish model generalization, calibrated probabilities, or
+production readiness.
 
 ## Safety and privacy boundaries
 
@@ -58,6 +72,7 @@ They have not been empirically calibrated.
 - No automatic blocking, disconnection, or other disruptive countermeasure.
 - No training on personal data or production network data in this prototype.
 - Scores are review-priority signals, not proof of malicious activity.
+- A low score is not proof that a network or device is safe.
 
 ## Next research stages
 
