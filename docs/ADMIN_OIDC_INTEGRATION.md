@@ -6,12 +6,12 @@ This document defines the integration contract for a future administrator sign-i
 flow. It is a design and implementation checklist, not an implemented login
 system. The repository currently has tenant-scoped external identity mapping,
 RBAC services, hashed server-side administrator-session primitives, OIDC
-transaction primitives, post-verification claim checks, and an Authlib client
-registration factory. It does not yet have a complete OIDC browser flow,
-server-side pre-authentication transaction adapter, token-validation middleware,
-login/callback/logout routes, cookie integration, CSRF middleware, or browser
-integration. Do not expose administrative routes until those pieces are
-implemented and reviewed together.
+transaction primitives, a server-side pre-authentication adapter, a route-free
+Authlib authorization-code exchange and ID-token verification adapter, and
+post-verification claim checks. It does not yet have a complete OIDC browser
+flow, login/callback/logout routes, integrated cookie handling, CSRF middleware,
+or browser integration. Do not expose administrative routes until those pieces
+are implemented and reviewed together.
 
 ## Trust boundaries
 
@@ -307,48 +307,55 @@ nonce, and PKCE context. Session and transaction writes remain in the
 caller-owned database transaction. Tests use synthetic identities only.
 
 
-## Authlib integration boundary (verified against current documentation)
+## Authlib callback adapter (verified against Authlib 1.9.12 source)
 
-The registered Starlette client in `backend/app/oidc_client.py` is a provider
-client factory only. It is not yet the callback exchange adapter.
+The registered Starlette client in `backend/app/oidc_client.py` remains a
+provider-client factory. The route-free
+`backend/app/oidc_callback.py` adapter now uses Authlib's documented lower-level
+methods, `fetch_access_token()` and `parse_id_token()`, without calling the
+Starlette convenience methods `authorize_redirect()` or
+`authorize_access_token()`.
 
-Authlib's documented Starlette convenience flow uses
-`authorize_redirect()` and `authorize_access_token()`. The former stores
-state, redirect URI, and (when enabled) PKCE verifier/nonce in the framework
-request session; the latter checks state from that session before exchanging
-the code. Therefore, do not call these convenience methods in the planned
-database-backed flow unless a reviewed custom integration proves that no
-sensitive transaction values are being placed in a client-readable session
-cookie. The current MITMA transaction store is the source of truth for state,
-nonce, browser binding, and PKCE verifier.
+Authlib's Starlette convenience flow stores state and related protocol values
+in the framework request session. MITMA therefore keeps state, nonce hash,
+browser binding, and encrypted PKCE verifier in its own short-lived
+server-side transaction. The nonce is also encrypted at rest and is released
+only inside the server-side callback context, so Authlib can validate the
+ID-token nonce without storing plaintext nonce data in the database.
 
-The implementation must next use Authlib's maintained lower-level HTTPX/OAuth
-client interface (or another documented maintained relying-party interface)
-to perform the authorization-code exchange with the already-consumed
-server-side verifier, then validate the returned ID token with the library's
-OIDC validation path and trusted discovery/JWKS metadata. The exact API and
-version behavior must be pinned and tested before implementation; do not
-decode JWT payloads manually or treat a decoded token as verified.
+The callback adapter performs these checks in order:
 
-In particular, the callback must ensure all of the following before passing
-an identity to `establish_admin_session_after_oidc`:
+1. It requires an already-consumed server-side callback context and validates
+   that the nonce matches the stored nonce digest.
+2. It loads provider discovery metadata and requires an exact match between
+   discovered and configured issuer.
+3. It rejects missing or unsupported ID-token signing algorithms; the accepted
+   allowlist excludes `none` and symmetric HMAC algorithms.
+4. It exchanges the authorization code using the confidential registered
+   client, exact configured redirect URI, and transaction-bound PKCE verifier.
+5. It calls Authlib's `parse_id_token()`, which verifies the signature against
+   provider JWKS and validates OIDC claims including issuer, audience, time
+   claims, and nonce.
+6. It applies MITMA's additional issuer/client/nonce checks and returns only
+   the immutable verified issuer/subject identity. Access tokens and ID tokens
+   are not returned or persisted by this adapter.
 
-- The callback state matches the server-side transaction and its browser
-  binding, and the transaction is durably consumed exactly once.
-- The token request uses the transaction's PKCE verifier and the exact
-  configured redirect URI.
-- The OIDC library verifies the ID-token signature and permitted algorithm
-  against trusted provider keys, then validates issuer, audience, expiry,
-  applicable time claims, and nonce.
-- The discovered metadata issuer exactly matches the configured issuer.
-- The returned immutable issuer/subject pair maps to an active administrator
-  in the transaction's tenant before a session is issued.
+Authlib is constrained to `>=1.9.12,<2.0`. This minimum includes the 1.9.0
+security change that no longer permits an ID-token claim to disable nonce
+validation. Provider metadata is still treated as untrusted until its issuer
+matches the configured value, and all metadata/JWKS traffic must use normal
+TLS certificate validation.
 
-No authorization-code exchange, ID-token validation adapter, or HTTP login
-route is enabled by this documentation change. The admin HTTP release gate
-above remains in force.
+This is a server-side protocol adapter, not a complete browser login system.
+It does not add HTTP routes, cookies, session issuance, logout, CSRF middleware,
+or admin endpoint exposure. The caller must durably consume the transaction
+before invoking the exchange, then pass the returned identity and transaction
+tenant to `establish_admin_session_after_oidc` within a caller-owned database
+transaction.
 
-Reference: Authlib's current web-client documentation describes the Starlette
-convenience flow's session-backed state/PKCE/nonce behavior and its automatic
-ID-token validation when configured for OpenID Connect:
-https://docs.authlib.org/en/stable/oauth2/client/web/index.html
+Reference: Authlib's current [web-client documentation](https://docs.authlib.org/en/stable/oauth2/client/web/index.html),
+[async OIDC client implementation](https://github.com/authlib/authlib/blob/v1.9.12/authlib/integrations/base_client/async_openid.py),
+and [1.9.12 release](https://github.com/authlib/authlib/releases/tag/v1.9.12).
+The integration tests use synthetic callback data and a fake client; they do
+not contact a real identity provider or claim end-to-end browser verification.
+
