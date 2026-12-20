@@ -7,7 +7,7 @@ from .ai_engine import AIAnalysisResult, SyntheticTelemetryWindow, analyze_synth
 from .ai_evaluation import evaluate_synthetic_dataset
 from .ai_synthetic_dataset import build_synthetic_dataset
 from .detection import analyze_synthetic_indicator
-from .schemas import Finding, SyntheticIndicator
+from .schemas import Finding, SyntheticEvaluationReport, SyntheticIndicator
 
 app = FastAPI(
     title="MITMA LAB DZ",
@@ -46,9 +46,10 @@ def analyze_synthetic_telemetry(event: SyntheticTelemetryWindow) -> AIAnalysisRe
 
 @app.get(
     "/api/v1/ai/evaluation-synthetic",
+    response_model=SyntheticEvaluationReport,
     tags=["experimental-ai"],
 )
-def synthetic_evaluation_report() -> dict[str, int | float | str]:
+def synthetic_evaluation_report() -> SyntheticEvaluationReport:
     """Return reproducible evaluation metrics for built-in synthetic fixtures."""
     report = asdict(
         evaluate_synthetic_dataset(
@@ -56,8 +57,8 @@ def synthetic_evaluation_report() -> dict[str, int | float | str]:
             review_threshold=0.35,
         )
     )
-    return {
-        "dataset": "synthetic_only",
-        "review_threshold": 0.35,
+    return SyntheticEvaluationReport(
+        dataset="synthetic_only",
+        review_threshold=0.35,
         **report,
-    }
+    )
