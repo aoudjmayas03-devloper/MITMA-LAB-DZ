@@ -52,6 +52,7 @@ class SyntheticEvaluationReport(BaseModel):
     specificity: float = Field(ge=0.0, le=1.0)
     f1_score: float = Field(ge=0.0, le=1.0)
     by_scenario: list["ScenarioEvaluationReport"] = Field(min_length=1)
+    threshold_sweep: list["ThresholdEvaluationReport"] = Field(min_length=1)
 
 
 class ScenarioEvaluationReport(BaseModel):
@@ -79,4 +80,26 @@ class ScenarioEvaluationReport(BaseModel):
 
 
 # Extend the top-level report with per-scenario diagnostics.
+SyntheticEvaluationReport.model_rebuild()
+
+
+
+class ThresholdEvaluationReport(BaseModel):
+    """Metrics at one explicitly synthetic review threshold."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    threshold: float = Field(ge=0.0, le=1.0)
+    sample_count: int = Field(ge=1)
+    true_positive: int = Field(ge=0)
+    false_positive: int = Field(ge=0)
+    true_negative: int = Field(ge=0)
+    false_negative: int = Field(ge=0)
+    accuracy: float = Field(ge=0.0, le=1.0)
+    precision: float = Field(ge=0.0, le=1.0)
+    recall: float = Field(ge=0.0, le=1.0)
+    specificity: float = Field(ge=0.0, le=1.0)
+    f1_score: float = Field(ge=0.0, le=1.0)
+
+
 SyntheticEvaluationReport.model_rebuild()
