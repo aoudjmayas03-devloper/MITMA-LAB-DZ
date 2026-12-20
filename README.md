@@ -86,7 +86,7 @@ pytest -q backend/tests
 
 Use this project only for defensive research and systems/networks for which you have explicit authorization. The initial version deliberately excludes packet interception, credential collection, exploit execution, stealth, and automatic disruptive actions. Synthetic test data is preferred.
 
-See [Security Policy](SECURITY.md), [Architecture](docs/ARCHITECTURE.md), [Research Scope](docs/RESEARCH_SCOPE.md), [Database Configuration](docs/DATABASE_CONFIGURATION.md), [Migration Guide](backend/migrations/README.md), [Event Ingestion Design](docs/EVENT_INGESTION.md), and [Sensor Authentication Design](docs/SENSOR_AUTHENTICATION.md), [Sensor Lifecycle Design](docs/SENSOR_LIFECYCLE.md), [Administrator Security & RBAC](docs/ADMIN_SECURITY_RBAC.md).
+See [Security Policy](SECURITY.md), [Architecture](docs/ARCHITECTURE.md), [Research Scope](docs/RESEARCH_SCOPE.md), [Database Configuration](docs/DATABASE_CONFIGURATION.md), [Migration Guide](backend/migrations/README.md), [Event Ingestion Design](docs/EVENT_INGESTION.md), and [Sensor Authentication Design](docs/SENSOR_AUTHENTICATION.md), [Sensor Lifecycle Design](docs/SENSOR_LIFECYCLE.md), [Administrator Security & RBAC](docs/ADMIN_SECURITY_RBAC.md), [Administrator Session Security Design](docs/ADMIN_SESSION_SECURITY.md).
 
 ## Language
 
