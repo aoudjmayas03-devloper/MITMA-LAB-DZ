@@ -5,6 +5,7 @@ boundary. It never accepts a tenant ID from the request body and never commits
 or rolls back the caller-owned transaction.
 """
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from uuid import UUID
 
 from sqlalchemy import select
@@ -65,7 +66,7 @@ def persist_defensive_event(
             external_event_id=event.event_id,
             event_family=event.event_family,
             observed_at=event.observed_at,
-            received_at=__import__("datetime").datetime.now(__import__("datetime").timezone.utc),
+            received_at=datetime.now(timezone.utc),
             change_observed=event.change_observed,
             trusted_baseline_available=event.trusted_baseline_available,
         )
