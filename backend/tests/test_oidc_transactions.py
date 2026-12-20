@@ -14,7 +14,7 @@ from app.oidc_transactions import (
 from app.persistence import Base, Tenant
 
 
-TEST_PKCE_KEY = b"c2VjdXJlLXRlc3Qta2V5LWZvci1vaWRjLXBrcGUtMTIzNDU2Nzg5MA=="
+TEST_PKCE_KEY = b"MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
 
 
 def setup_db():
@@ -131,7 +131,7 @@ def test_pkce_verifier_is_encrypted_at_rest_and_wrong_key_fails_closed():
 
     engine = setup_db()
     now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
-    wrong_key = b"YW5vdGhlci1zZWN1cmUta2V5LWZvci10ZXN0LTAxMjM0NTY3ODkw"
+    wrong_key = b"YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODk="
     with Session(engine) as session:
         tenant = seed_tenant(session)
         started = begin_oidc_transaction(
