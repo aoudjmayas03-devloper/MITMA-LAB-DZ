@@ -305,3 +305,50 @@ does not parse tokens or verify signatures; its caller must first use the
 maintained OIDC relying-party library and validate issuer, audience, expiry,
 nonce, and PKCE context. Session and transaction writes remain in the
 caller-owned database transaction. Tests use synthetic identities only.
+
+
+## Authlib integration boundary (verified against current documentation)
+
+The registered Starlette client in `backend/app/oidc_client.py` is a provider
+client factory only. It is not yet the callback exchange adapter.
+
+Authlib's documented Starlette convenience flow uses
+`authorize_redirect()` and `authorize_access_token()`. The former stores
+state, redirect URI, and (when enabled) PKCE verifier/nonce in the framework
+request session; the latter checks state from that session before exchanging
+the code. Therefore, do not call these convenience methods in the planned
+database-backed flow unless a reviewed custom integration proves that no
+sensitive transaction values are being placed in a client-readable session
+cookie. The current MITMA transaction store is the source of truth for state,
+nonce, browser binding, and PKCE verifier.
+
+The implementation must next use Authlib's maintained lower-level HTTPX/OAuth
+client interface (or another documented maintained relying-party interface)
+to perform the authorization-code exchange with the already-consumed
+server-side verifier, then validate the returned ID token with the library's
+OIDC validation path and trusted discovery/JWKS metadata. The exact API and
+version behavior must be pinned and tested before implementation; do not
+decode JWT payloads manually or treat a decoded token as verified.
+
+In particular, the callback must ensure all of the following before passing
+an identity to `establish_admin_session_after_oidc`:
+
+- The callback state matches the server-side transaction and its browser
+  binding, and the transaction is durably consumed exactly once.
+- The token request uses the transaction's PKCE verifier and the exact
+  configured redirect URI.
+- The OIDC library verifies the ID-token signature and permitted algorithm
+  against trusted provider keys, then validates issuer, audience, expiry,
+  applicable time claims, and nonce.
+- The discovered metadata issuer exactly matches the configured issuer.
+- The returned immutable issuer/subject pair maps to an active administrator
+  in the transaction's tenant before a session is issued.
+
+No authorization-code exchange, ID-token validation adapter, or HTTP login
+route is enabled by this documentation change. The admin HTTP release gate
+above remains in force.
+
+Reference: Authlib's current web-client documentation describes the Starlette
+convenience flow's session-backed state/PKCE/nonce behavior and its automatic
+ID-token validation when configured for OpenID Connect:
+https://docs.authlib.org/en/stable/oauth2/client/web/index.html
