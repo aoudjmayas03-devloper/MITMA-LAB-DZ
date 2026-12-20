@@ -1,5 +1,6 @@
 import asyncio
 from urllib.parse import parse_qs, urlsplit
+from uuid import uuid4
 
 import pytest
 
@@ -21,7 +22,7 @@ def config():
 
 def transaction():
     return OIDCLoginStart(
-        tenant_id=__import__("uuid").uuid4(),
+        tenant_id=uuid4(),
         state="synthetic-state",
         nonce="synthetic-nonce",
         pkce_challenge="synthetic-s256-challenge",
