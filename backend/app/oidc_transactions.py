@@ -33,6 +33,7 @@ class OIDCTransactionStart:
 class ConsumedOIDCTransaction:
     tenant_id: UUID
     nonce_hash: bytes
+    nonce: str
     pkce_challenge: str
     pkce_verifier: str
 
@@ -88,6 +89,7 @@ def begin_oidc_transaction(
         tenant_id=tenant_id,
         state_hash=_digest(state),
         nonce_hash=_digest(nonce),
+        nonce_ciphertext=cipher.encrypt(nonce.encode("ascii")),
         pkce_challenge=challenge,
         pkce_verifier_ciphertext=cipher.encrypt(verifier.encode("ascii")),
         browser_binding_hash=_digest(browser_binding_token),
@@ -127,7 +129,11 @@ def consume_oidc_transaction(
             AdminAuthTransaction.state_hash == state_hash
         )
     )
-    if record is None or record.pkce_verifier_ciphertext is None:
+    if (
+        record is None
+        or record.pkce_verifier_ciphertext is None
+        or record.nonce_ciphertext is None
+    ):
         return None
     try:
         binding_hash = _digest(browser_binding_token)
@@ -139,6 +145,7 @@ def consume_oidc_transaction(
         return None
     try:
         verifier = cipher.decrypt(record.pkce_verifier_ciphertext).decode("ascii")
+        nonce = cipher.decrypt(record.nonce_ciphertext).decode("ascii")
     except (InvalidToken, UnicodeDecodeError):
         return None
     if _pkce_challenge(verifier) != record.pkce_challenge:
@@ -159,6 +166,7 @@ def consume_oidc_transaction(
     return ConsumedOIDCTransaction(
         tenant_id=record.tenant_id,
         nonce_hash=record.nonce_hash,
+        nonce=nonce,
         pkce_challenge=record.pkce_challenge,
         pkce_verifier=verifier,
     )
