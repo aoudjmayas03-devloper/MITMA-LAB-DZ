@@ -1,7 +1,12 @@
 """Construction of the maintained Authlib OIDC relying-party client.
 
 This module registers a provider client only. It deliberately exposes no
-login/callback routes and does not create browser sessions.
+login/callback routes and does not create browser sessions. The planned
+DB-backed transaction flow must not call Authlib's Starlette convenience
+`authorize_redirect` / `authorize_access_token` methods without a reviewed
+adapter: those methods use the request session for state and related protocol
+values. Keep state, nonce, browser binding, and PKCE verifier in the dedicated
+server-side transaction store.
 """
 from authlib.integrations.starlette_client import OAuth
 
