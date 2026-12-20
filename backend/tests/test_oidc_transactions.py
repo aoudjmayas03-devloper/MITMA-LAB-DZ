@@ -47,6 +47,7 @@ def test_begin_oidc_transaction_creates_random_state_nonce_and_s256_pkce():
         assert first.state != second.state
         assert first.nonce != second.nonce
         assert first.pkce_verifier != second.pkce_verifier
+        assert first.browser_binding_token != second.browser_binding_token
         expected = base64.urlsafe_b64encode(
             hashlib.sha256(first.pkce_verifier.encode("ascii")).digest()
         ).rstrip(b"=").decode("ascii")
@@ -62,7 +63,8 @@ def test_oidc_state_is_one_time_and_nonce_is_verified_by_hash():
         tenant = seed_tenant(session)
         started = begin_oidc_transaction(session, tenant_id=tenant.id, pkce_encryption_key=TEST_PKCE_KEY, now=now)
         consumed = consume_oidc_transaction(
-            session, state=started.state, pkce_encryption_key=TEST_PKCE_KEY,
+            session, state=started.state, browser_binding_token=started.browser_binding_token,
+            pkce_encryption_key=TEST_PKCE_KEY,
             now=now + timedelta(seconds=10),
         )
         assert consumed is not None
@@ -76,7 +78,8 @@ def test_oidc_state_is_one_time_and_nonce_is_verified_by_hash():
             expected_hash=consumed.nonce_hash, presented_nonce="incorrect",
         )
         assert consume_oidc_transaction(
-            session, state=started.state, pkce_encryption_key=TEST_PKCE_KEY,
+            session, state=started.state, browser_binding_token=started.browser_binding_token,
+            pkce_encryption_key=TEST_PKCE_KEY,
             now=now + timedelta(seconds=11),
         ) is None
     engine.dispose()
@@ -92,7 +95,8 @@ def test_expired_or_unknown_oidc_state_is_rejected():
             now=now, lifetime=timedelta(minutes=1),
         )
         assert consume_oidc_transaction(
-            session, state=started.state, pkce_encryption_key=TEST_PKCE_KEY,
+            session, state=started.state, browser_binding_token=started.browser_binding_token,
+            pkce_encryption_key=TEST_PKCE_KEY,
             now=now + timedelta(minutes=1),
         ) is None
         assert consume_oidc_transaction(
@@ -149,7 +153,8 @@ def test_pkce_verifier_is_encrypted_at_rest_and_wrong_key_fails_closed():
             session, state=started.state, pkce_encryption_key=wrong_key, now=now,
         ) is None
         consumed = consume_oidc_transaction(
-            session, state=started.state, pkce_encryption_key=TEST_PKCE_KEY, now=now,
+            session, state=started.state, browser_binding_token=started.browser_binding_token,
+            pkce_encryption_key=TEST_PKCE_KEY, now=now,
         )
         assert consumed is not None
         assert consumed.pkce_verifier == started.pkce_verifier
@@ -168,4 +173,27 @@ def test_rejects_invalid_pkce_encryption_key():
                 assert False, "invalid encryption key should be rejected"
             except ValueError:
                 pass
+    engine.dispose()
+
+
+
+def test_oidc_transaction_rejects_missing_or_wrong_browser_binding():
+    engine = setup_db()
+    now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
+    with Session(engine) as session:
+        tenant = seed_tenant(session)
+        started = begin_oidc_transaction(
+            session, tenant_id=tenant.id,
+            pkce_encryption_key=TEST_PKCE_KEY, now=now,
+        )
+        assert consume_oidc_transaction(
+            session, state=started.state, browser_binding_token="wrong-browser",
+            pkce_encryption_key=TEST_PKCE_KEY, now=now,
+        ) is None
+        consumed = consume_oidc_transaction(
+            session, state=started.state,
+            browser_binding_token=started.browser_binding_token,
+            pkce_encryption_key=TEST_PKCE_KEY, now=now,
+        )
+        assert consumed is not None
     engine.dispose()
