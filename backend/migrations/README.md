@@ -43,6 +43,11 @@ The active linear chain is:
 - `0004_admin_rbac`
 - `0005_admin_external_identity`
 - `0006_admin_sessions`
+- `0007_admin_session_csrf`
+- `0008_admin_oidc_transactions`
+- `0009_oidc_pkce_verifier`
+- `0010_oidc_browser_binding`
+- `0011_oidc_nonce_ciphertext`
 
 Keep exactly one root revision and one head unless a deliberate Alembic merge
 revision is added. A duplicate initial schema revision creates multiple heads
@@ -52,3 +57,6 @@ and prevents `upgrade head` from running.
 - `0007_admin_session_csrf.py` — adds a nullable SHA-256 digest for a synchronizer token bound to each administrator session. Existing sessions without a digest fail closed for CSRF validation.
 
 - `0008_admin_oidc_transactions.py` — creates short-lived, one-time OIDC transaction records with state/nonce digests and a PKCE S256 challenge.
+- `0009_oidc_pkce_verifier.py` — adds nullable encrypted PKCE verifier storage; legacy rows without a verifier fail closed.
+- `0010_oidc_browser_binding.py` — adds a nullable browser-binding digest; legacy rows without a binding fail closed.
+- `0011_oidc_nonce_ciphertext.py` — adds nullable encrypted nonce storage so Authlib can validate the ID-token nonce without persisting plaintext; legacy rows without it fail closed.
