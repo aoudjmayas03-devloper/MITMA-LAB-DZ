@@ -228,4 +228,4 @@ def test_validation_reloads_role_and_custom_permissions_each_time():
         assert refreshed_again.principal is not None
         assert "sensors.manage" not in refreshed_again.principal.custom_permissions
     engine.dispose()
-\n
+
