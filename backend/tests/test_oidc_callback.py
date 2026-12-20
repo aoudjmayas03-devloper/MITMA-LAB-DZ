@@ -1,11 +1,12 @@
 from datetime import datetime, timedelta, timezone
+from hashlib import sha256
+from uuid import uuid4
 
 import pytest
 
 from app.oidc_callback import exchange_and_verify_oidc_callback
 from app.oidc_config import OIDCProviderConfig
 from app.oidc_pre_auth import OIDCLoginCallbackContext
-from app.oidc_transactions import _digest
 
 
 NOW = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
@@ -25,8 +26,8 @@ def config():
 
 def callback_context():
     return OIDCLoginCallbackContext(
-        tenant_id=__import__("uuid").uuid4(),
-        nonce_hash=_digest(NONCE),
+        tenant_id=uuid4(),
+        nonce_hash=sha256(NONCE.encode("utf-8")).digest(),
         nonce=NONCE,
         pkce_challenge="synthetic-challenge",
         pkce_verifier="synthetic-pkce-verifier",
