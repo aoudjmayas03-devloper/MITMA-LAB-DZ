@@ -4,7 +4,7 @@ These models define a schema only. They do not create a database connection,
 authenticate users, or expose a live ingestion endpoint.
 """
 from datetime import datetime
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from sqlalchemy import (
     Boolean,
@@ -27,7 +27,7 @@ class Base(DeclarativeBase):
 class Tenant(Base):
     __tablename__ = "tenants"
 
-    id: Mapped[object] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column(String(120), nullable=False, unique=True)
 
 
@@ -96,7 +96,7 @@ class AuditRecord(Base):
 
     id: Mapped[object] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
     tenant_id: Mapped[object] = mapped_column(Uuid(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
-    sensor_id: Mapped[object | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    sensor_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
     actor_type: Mapped[str] = mapped_column(String(24), nullable=False)
     action: Mapped[str] = mapped_column(String(64), nullable=False)
     target_ref: Mapped[str] = mapped_column(String(96), nullable=False)
