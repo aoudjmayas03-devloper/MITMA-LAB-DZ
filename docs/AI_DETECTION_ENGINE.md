@@ -1,4 +1,4 @@
-# AI Detection Engine — Prototype v0.3
+# AI Detection Engine — Prototype v0.4
 
 ## Current implementation
 
@@ -8,7 +8,7 @@ returns an anomaly score, evidence-quality confidence, review priority, an
 itemized score breakdown, reasons, and limitations. Confidence is not an attack
 probability.
 
-Version 0.3 adds an auditable score breakdown. Each component reports its raw
+Version 0.4 adds per-scenario benchmark diagnostics for the five synthetic indicator families. The evaluation API now reports a separate confusion matrix and bounded metrics for each family, alongside the global metrics. The per-scenario confusion-matrix counts reconcile to the global counts. This makes uneven behavior visible in synthetic tests; it does not establish real-world performance.\n\nVersion 0.3 adds an auditable score breakdown. Each component reports its raw
 observed value, normalized value, fixed weight, and weighted contribution.
 Contributions reconcile to the published total score (within the displayed
 four-decimal precision). If source authorization or baseline quality is
@@ -50,7 +50,7 @@ ground-truth observations, representative network measurements, or evidence of
 real-world detection performance. Results must be described only as synthetic
 engineering checks.
 
-## Metrics and thresholds
+## Per-scenario evaluation\n\nThe synthetic evaluation endpoint returns five scenario rows in addition to the global report. Each row includes its sample count, confusion-matrix counts, accuracy, precision, recall, specificity, and F1. These are slices of the same generated synthetic benchmark, not independent real-world test sets.\n\n## Metrics and thresholds
 
 The evaluator reports true positives, false positives, true negatives, false
 negatives, accuracy, precision, recall, specificity, and F1. The default review
