@@ -219,3 +219,28 @@ class AdminPermissionGrant(Base):
     tenant_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
     admin_user_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     permission: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
+class AdminSession(Base):
+    """Server-side administrator session; stores only a SHA-256 token digest."""
+    __tablename__ = "admin_sessions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "admin_user_id"],
+            ["admin_users.tenant_id", "admin_users.id"],
+            name="fk_admin_session_user_same_tenant",
+        ),
+        UniqueConstraint("token_hash", name="uq_admin_session_token_hash"),
+        Index("ix_admin_session_tenant_user_active", "tenant_id", "admin_user_id", "revoked_at"),
+        Index("ix_admin_session_expiry", "expires_at", "idle_expires_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    admin_user_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    token_hash: Mapped[bytes] = mapped_column(LargeBinary(32), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    idle_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
