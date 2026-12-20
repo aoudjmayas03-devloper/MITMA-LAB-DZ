@@ -71,7 +71,7 @@ pytest -q backend/tests
 
 - `GET /health` — service health.
 - `POST /api/v1/analysis/preview` — evaluates a synthetic, non-operational indicator record using transparent demonstration rules.
-- `POST /api/v1/ai/analyze-synthetic` — experimental explainable anomaly scoring for a bounded synthetic feature summary. Returns a score, evidence-quality confidence, reasons, and limitations. It does not inspect live network traffic.
+- `POST /api/v1/ai/analyze-synthetic` — experimental explainable anomaly scoring for a bounded synthetic feature summary. Returns a score, evidence-quality confidence, reasons, and limitations. It does not inspect live network traffic.\n- `GET /api/v1/ai/evaluation-synthetic` — returns reproducible accuracy, precision, recall, specificity, F1, and confusion-matrix counts for 100 built-in synthetic samples only.
 
 ### AI engine status
 
