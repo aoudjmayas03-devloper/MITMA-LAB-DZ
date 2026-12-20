@@ -76,7 +76,7 @@ pytest -q backend/tests
 
 1. Establish validated schemas, tests, and safe synthetic fixtures. (In progress.)
 2. Add authenticated sensor identity and tenant isolation. (Policy helper and design specification added; credential verification remains unimplemented.)
-3. Add event persistence, migrations, and idempotent ingestion.
+3. Add event persistence, migrations, and idempotent ingestion. (Tenant-scoped SQLAlchemy models and schema tests added; database migrations and ingestion remain pending.)
 4. Add explainable detection engines for additional threat families.
 5. Add evidence provenance, access controls, and audit trails.
 6. Add analyst dashboard and controlled response workflows.
