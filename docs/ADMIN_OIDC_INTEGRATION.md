@@ -264,3 +264,15 @@ allowing transaction consumption. Missing or incorrect bindings fail closed.
 The cookie integration, browser routes, callback flow, and deployment cookie
 policy are not yet implemented. Existing pre-migration rows have no binding
 digest and cannot be consumed by this stricter service.
+
+## Runtime key loading (implemented)
+
+`backend/app/oidc_secrets.py` loads the Fernet key from
+`MITMA_OIDC_PKCE_ENCRYPTION_KEY` (or an explicitly supplied environment
+mapping in tests). Missing, malformed, and non-ASCII values fail closed.
+The application never generates a replacement key automatically. Provision
+one stable key through the deployment's secret manager and restrict access to
+the backend process. Losing or rotating this key makes outstanding encrypted
+transactions unreadable; expire outstanding login transactions before planned
+rotation. The example environment file documents the variable but contains
+no real key.
