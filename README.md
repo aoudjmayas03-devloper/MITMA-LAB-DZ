@@ -91,3 +91,5 @@ See [Security Policy](SECURITY.md), [Architecture](docs/ARCHITECTURE.md), [Resea
 ## Language
 
 Project documentation will progressively be available in Arabic, French, and English.
+
+- **OIDC transaction primitives:** short-lived state/nonce digests, one-time state consumption, and PKCE S256 challenge support. See [OIDC integration plan](docs/ADMIN_OIDC_INTEGRATION.md).
