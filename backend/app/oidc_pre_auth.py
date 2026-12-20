@@ -28,6 +28,7 @@ class OIDCLoginStart:
 class OIDCLoginCallbackContext:
     tenant_id: UUID
     nonce_hash: bytes
+    nonce: str
     pkce_challenge: str
     pkce_verifier: str
 
@@ -80,6 +81,7 @@ def consume_oidc_login_callback(
     return OIDCLoginCallbackContext(
         tenant_id=consumed.tenant_id,
         nonce_hash=consumed.nonce_hash,
+        nonce=consumed.nonce,
         pkce_challenge=consumed.pkce_challenge,
         pkce_verifier=consumed.pkce_verifier,
     )
