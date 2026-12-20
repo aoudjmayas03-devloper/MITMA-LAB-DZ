@@ -4,6 +4,7 @@ Only trusted AdminPrincipal values loaded by the external identity boundary
 should reach these functions. The caller owns transaction commit/rollback.
 """
 from dataclasses import dataclass
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -76,7 +77,7 @@ def rotate_sensor_credential_as_admin(
     old_credential_id: UUID,
     new_secret: str | bytes,
     new_label: str,
-    expires_at=None,
+    expires_at: datetime | None = None,
 ) -> AdminOperationResult:
     decision = authorize_admin_action(
         principal, tenant_id=principal.tenant_id, permission="sensors.manage"
