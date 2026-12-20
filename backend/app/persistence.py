@@ -130,3 +130,45 @@ class SensorCredential(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+
+class SensorAssetGrant(Base):
+    """Explicit per-sensor asset scope within one tenant."""
+    __tablename__ = "sensor_asset_grants"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "sensor_id"],
+            ["sensors.tenant_id", "sensors.id"],
+            name="fk_asset_grant_sensor_same_tenant",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "asset_ref"],
+            ["assets.tenant_id", "assets.asset_ref"],
+            name="fk_asset_grant_asset_same_tenant",
+        ),
+        UniqueConstraint("tenant_id", "sensor_id", "asset_ref", name="uq_sensor_asset_grant"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    sensor_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    asset_ref: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
+class SensorEventFamilyGrant(Base):
+    """Explicit allowlist of event families accepted from one sensor."""
+    __tablename__ = "sensor_event_family_grants"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "sensor_id"],
+            ["sensors.tenant_id", "sensors.id"],
+            name="fk_event_family_grant_sensor_same_tenant",
+        ),
+        UniqueConstraint("tenant_id", "sensor_id", "event_family", name="uq_sensor_event_family_grant"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    sensor_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    event_family: Mapped[str] = mapped_column(String(48), nullable=False)
