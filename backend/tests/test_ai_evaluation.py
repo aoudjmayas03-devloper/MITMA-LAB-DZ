@@ -47,3 +47,32 @@ def test_evaluation_is_deterministic():
     samples = build_synthetic_dataset(benign_count=30, anomalous_count=30, seed=9)
 
     assert evaluate_synthetic_dataset(samples) == evaluate_synthetic_dataset(samples)
+
+
+def test_scenario_metrics_cover_all_synthetic_scenarios_and_reconcile():
+    from app.ai_evaluation import evaluate_synthetic_dataset_by_scenario
+
+    samples = build_synthetic_dataset(benign_count=50, anomalous_count=50)
+    grouped = evaluate_synthetic_dataset_by_scenario(samples)
+
+    assert set(grouped) == {
+        "arp_identity_change",
+        "unexpected_dhcp_server",
+        "dns_resolver_change",
+        "unknown_wifi_access_point",
+        "certificate_validation_failure",
+    }
+    assert sum(item.sample_count for item in grouped.values()) == len(samples)
+    assert sum(item.true_positive for item in grouped.values()) == (
+        evaluate_synthetic_dataset(samples).true_positive
+    )
+    assert sum(item.false_positive for item in grouped.values()) == (
+        evaluate_synthetic_dataset(samples).false_positive
+    )
+
+
+def test_scenario_metrics_reject_empty_dataset():
+    from app.ai_evaluation import evaluate_synthetic_dataset_by_scenario
+
+    with pytest.raises(ValueError, match="at least one"):
+        evaluate_synthetic_dataset_by_scenario([])
