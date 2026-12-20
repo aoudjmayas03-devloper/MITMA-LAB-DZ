@@ -45,3 +45,19 @@ storage strategy and integration tests for:
 
 These helpers do not replace authentication, authorization, SameSite cookies,
 or a deployment-specific security review.
+
+
+## Session-bound implementation milestone
+
+Administrator session issuance now generates a separate synchronizer token and
+stores only its SHA-256 digest in `admin_sessions.csrf_token_hash`. The raw
+CSRF token is returned once alongside the raw session bearer at issuance; it
+must be delivered through a separate browser-readable CSRF response mechanism,
+never embedded in the HttpOnly session cookie. The service can validate a
+presented token against a specific session and rotate it. Rotation invalidates
+the previous token. Revoked, expired, or deactivated-account sessions fail
+validation. Existing sessions with no CSRF digest fail closed.
+
+The database migration is `0007_admin_session_csrf`. These are service-layer
+primitives only; no browser route, cookie, middleware, or HTTP state-changing
+endpoint has been enabled.
