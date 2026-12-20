@@ -75,7 +75,7 @@ pytest -q backend/tests
 ## Development roadmap
 
 1. Establish validated schemas, tests, and safe synthetic fixtures. (In progress.)
-2. Add authenticated sensor identity and tenant isolation. (Authorization policy helper, salted credential verification, tenant-scoped credential storage, explicit asset/event-family grants, database-backed principal construction, migrations, and tests added; HTTP authentication and provisioning remain out of scope.)
+2. Add authenticated sensor identity and tenant isolation. (Authorization policy helper, salted credential verification, tenant-scoped credential storage, explicit asset/event-family grants, database-backed principal construction, audited lifecycle operations, migrations, and tests added; HTTP endpoints and secure provisioning remain out of scope.)
 3. Add event persistence, migrations, and idempotent ingestion. (Tenant-scoped SQLAlchemy models, PostgreSQL/SQLite engine factory, initial Alembic migration, and a metadata-only ingestion service with tests added; CI and PostgreSQL integration remain unverified; no public ingestion route is enabled.)
 4. Add explainable detection engines for additional threat families.
 5. Add evidence provenance, access controls, and audit trails.
@@ -85,7 +85,7 @@ pytest -q backend/tests
 
 Use this project only for defensive research and systems/networks for which you have explicit authorization. The initial version deliberately excludes packet interception, credential collection, exploit execution, stealth, and automatic disruptive actions. Synthetic test data is preferred.
 
-See [Security Policy](SECURITY.md), [Architecture](docs/ARCHITECTURE.md), [Research Scope](docs/RESEARCH_SCOPE.md), [Database Configuration](docs/DATABASE_CONFIGURATION.md), [Migration Guide](backend/migrations/README.md), [Event Ingestion Design](docs/EVENT_INGESTION.md), and [Sensor Authentication Design](docs/SENSOR_AUTHENTICATION.md).
+See [Security Policy](SECURITY.md), [Architecture](docs/ARCHITECTURE.md), [Research Scope](docs/RESEARCH_SCOPE.md), [Database Configuration](docs/DATABASE_CONFIGURATION.md), [Migration Guide](backend/migrations/README.md), [Event Ingestion Design](docs/EVENT_INGESTION.md), and [Sensor Authentication Design](docs/SENSOR_AUTHENTICATION.md), [Sensor Lifecycle Design](docs/SENSOR_LIFECYCLE.md).
 
 ## Language
 
