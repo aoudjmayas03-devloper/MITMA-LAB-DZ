@@ -140,3 +140,14 @@ service and must be delivered separately from the HttpOnly session cookie.
 This is not yet wired to HTTP middleware or browser routes. A future integration
 must obtain the session ID from the trusted server-side session lookup, not from
 an untrusted client-supplied tenant or administrator identity.
+
+## Browser cookie policy (implemented, routes not enabled)
+
+`backend/app/browser_cookies.py` centralizes response-cookie handling for
+the future admin session and OIDC browser-binding token. Both use host-only
+`__Host-` cookie names, `Secure`, `HttpOnly`, `Path=/`, and
+`SameSite=Lax`, with no `Domain` attribute. The administrator session
+cookie is limited to eight hours and the OIDC binding cookie to ten minutes.
+Logout/invalidation helpers expire both cookies with matching attributes.
+The module only writes headers; it does not authenticate, validate CSRF, or
+activate routes. Deployments must serve the admin boundary over HTTPS.
