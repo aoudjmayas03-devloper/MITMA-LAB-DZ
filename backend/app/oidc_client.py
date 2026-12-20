@@ -42,7 +42,10 @@ def register_admin_oidc_client(
         client_id=config.client_id,
         client_secret=client_secret,
         server_metadata_url=metadata_url,
-        client_kwargs={"scope": "openid"},
+        client_kwargs={
+            "scope": "openid",
+            "token_endpoint_auth_method": "client_secret_basic",
+        },
     )
     client = oauth.create_client(ADMIN_OIDC_CLIENT_NAME)
     if client is None:
