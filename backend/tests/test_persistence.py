@@ -6,7 +6,7 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.persistence import Asset, Base, SecurityEvent, Sensor, Tenant
+from app.persistence import Asset, Base, SecurityEvent, Sensor, SensorCredential, Tenant
 
 
 def setup_db():
@@ -102,6 +102,39 @@ def test_event_cannot_reference_asset_from_another_tenant():
         invalid_event = make_event(tenant_a, sensor_a)
         invalid_event.asset_ref = "server-b"
         session.add(invalid_event)
+        with pytest.raises(IntegrityError):
+            session.commit()
+        session.rollback()
+    engine.dispose()
+
+
+
+def test_sensor_credential_schema_stores_verifier_material_only():
+    engine = setup_db()
+    assert "sensor_credentials" in Base.metadata.tables
+    columns = set(Base.metadata.tables["sensor_credentials"].columns.keys())
+    assert {"secret_salt", "secret_hash", "hash_iterations", "expires_at", "revoked_at"} <= columns
+    assert "presented_secret" not in columns
+    engine.dispose()
+
+
+def test_sensor_credential_cannot_reference_sensor_from_another_tenant():
+    engine = setup_db()
+    with Session(engine) as session:
+        tenant_a, sensor_a = seed_tenant(session, "Credential Tenant A")
+        tenant_b, _sensor_b = seed_tenant(session, "Credential Tenant B")
+        now = datetime.now(timezone.utc)
+        credential = SensorCredential(
+            tenant_id=tenant_b.id,
+            sensor_id=sensor_a.id,
+            label="synthetic test credential",
+            secret_salt=b"0123456789abcdef",
+            secret_hash=b"x" * 32,
+            hash_iterations=210_000,
+            active=True,
+            created_at=now,
+        )
+        session.add(credential)
         with pytest.raises(IntegrityError):
             session.commit()
         session.rollback()
