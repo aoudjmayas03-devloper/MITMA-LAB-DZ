@@ -63,3 +63,14 @@ def is_allowed_post_login_redirect(
 ) -> bool:
     """Allow only exact preconfigured redirect strings; no prefix matching."""
     return isinstance(target, str) and target in allowed_redirects
+
+
+def require_exact_discovery_issuer(*, configured_issuer: str, discovered_issuer: str) -> None:
+    """Reject discovery metadata unless its issuer exactly matches trusted config."""
+    if (
+        not isinstance(configured_issuer, str)
+        or not isinstance(discovered_issuer, str)
+        or not configured_issuer
+        or discovered_issuer != configured_issuer
+    ):
+        raise ValueError("OIDC discovery issuer does not match trusted configuration.")
