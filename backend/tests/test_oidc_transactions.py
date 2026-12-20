@@ -14,6 +14,9 @@ from app.oidc_transactions import (
 from app.persistence import Base, Tenant
 
 
+TEST_PKCE_KEY = b"c2VjdXJlLXRlc3Qta2V5LWZvci1vaWRjLXBrcGUtMTIzNDU2Nzg5MA=="
+
+
 def setup_db():
     engine = create_engine("sqlite+pysqlite:///:memory:")
 
@@ -39,8 +42,8 @@ def test_begin_oidc_transaction_creates_random_state_nonce_and_s256_pkce():
     now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
     with Session(engine) as session:
         tenant = seed_tenant(session)
-        first = begin_oidc_transaction(session, tenant_id=tenant.id, now=now)
-        second = begin_oidc_transaction(session, tenant_id=tenant.id, now=now)
+        first = begin_oidc_transaction(session, tenant_id=tenant.id, pkce_encryption_key=TEST_PKCE_KEY, now=now)
+        second = begin_oidc_transaction(session, tenant_id=tenant.id, pkce_encryption_key=TEST_PKCE_KEY, now=now)
         assert first.state != second.state
         assert first.nonce != second.nonce
         assert first.pkce_verifier != second.pkce_verifier
@@ -57,13 +60,15 @@ def test_oidc_state_is_one_time_and_nonce_is_verified_by_hash():
     now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
     with Session(engine) as session:
         tenant = seed_tenant(session)
-        started = begin_oidc_transaction(session, tenant_id=tenant.id, now=now)
+        started = begin_oidc_transaction(session, tenant_id=tenant.id, pkce_encryption_key=TEST_PKCE_KEY, now=now)
         consumed = consume_oidc_transaction(
-            session, state=started.state, now=now + timedelta(seconds=10),
+            session, state=started.state, pkce_encryption_key=TEST_PKCE_KEY,
+            now=now + timedelta(seconds=10),
         )
         assert consumed is not None
         assert consumed.tenant_id == tenant.id
         assert consumed.pkce_challenge == started.pkce_challenge
+        assert consumed.pkce_verifier == started.pkce_verifier
         assert validate_oidc_nonce(
             expected_hash=consumed.nonce_hash, presented_nonce=started.nonce,
         )
@@ -71,7 +76,8 @@ def test_oidc_state_is_one_time_and_nonce_is_verified_by_hash():
             expected_hash=consumed.nonce_hash, presented_nonce="incorrect",
         )
         assert consume_oidc_transaction(
-            session, state=started.state, now=now + timedelta(seconds=11),
+            session, state=started.state, pkce_encryption_key=TEST_PKCE_KEY,
+            now=now + timedelta(seconds=11),
         ) is None
     engine.dispose()
 
@@ -86,10 +92,12 @@ def test_expired_or_unknown_oidc_state_is_rejected():
             lifetime=timedelta(minutes=1),
         )
         assert consume_oidc_transaction(
-            session, state=started.state, now=now + timedelta(minutes=1),
+            session, state=started.state, pkce_encryption_key=TEST_PKCE_KEY,
+            now=now + timedelta(minutes=1),
         ) is None
         assert consume_oidc_transaction(
-            session, state="unknown-state", now=now,
+            session, state="unknown-state", pkce_encryption_key=TEST_PKCE_KEY,
+            now=now,
         ) is None
     engine.dispose()
 
@@ -99,7 +107,7 @@ def test_oidc_transaction_rejects_unknown_tenant_and_invalid_lifetime():
     now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
     with Session(engine) as session:
         try:
-            begin_oidc_transaction(session, tenant_id=uuid4(), now=now)
+            begin_oidc_transaction(session, tenant_id=uuid4(), pkce_encryption_key=TEST_PKCE_KEY, now=now)
             assert False, "unknown tenant should be rejected"
         except ValueError:
             pass
@@ -107,9 +115,57 @@ def test_oidc_transaction_rejects_unknown_tenant_and_invalid_lifetime():
         for lifetime in (timedelta(0), timedelta(minutes=11)):
             try:
                 begin_oidc_transaction(
-                    session, tenant_id=tenant.id, now=now, lifetime=lifetime,
+                    session, tenant_id=tenant.id,
+                    pkce_encryption_key=TEST_PKCE_KEY, now=now, lifetime=lifetime,
                 )
                 assert False, "invalid lifetime should be rejected"
+            except ValueError:
+                pass
+    engine.dispose()
+
+
+
+def test_pkce_verifier_is_encrypted_at_rest_and_wrong_key_fails_closed():
+    from sqlalchemy import select
+    from app.persistence import AdminAuthTransaction
+
+    engine = setup_db()
+    now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
+    wrong_key = b"YW5vdGhlci1zZWN1cmUta2V5LWZvci10ZXN0LTAxMjM0NTY3ODkw"
+    with Session(engine) as session:
+        tenant = seed_tenant(session)
+        started = begin_oidc_transaction(
+            session, tenant_id=tenant.id, pkce_encryption_key=TEST_PKCE_KEY, now=now,
+        )
+        stored = session.scalar(
+            select(AdminAuthTransaction).where(
+                AdminAuthTransaction.id == started.transaction_id
+            )
+        )
+        assert stored is not None
+        assert stored.pkce_verifier_ciphertext != started.pkce_verifier.encode("ascii")
+        assert started.pkce_verifier.encode("ascii") not in stored.pkce_verifier_ciphertext
+        assert consume_oidc_transaction(
+            session, state=started.state, pkce_encryption_key=wrong_key, now=now,
+        ) is None
+        consumed = consume_oidc_transaction(
+            session, state=started.state, pkce_encryption_key=TEST_PKCE_KEY, now=now,
+        )
+        assert consumed is not None
+        assert consumed.pkce_verifier == started.pkce_verifier
+    engine.dispose()
+
+
+def test_rejects_invalid_pkce_encryption_key():
+    engine = setup_db()
+    with Session(engine) as session:
+        tenant = seed_tenant(session)
+        for key in (b"not-a-fernet-key", "not-bytes"):
+            try:
+                begin_oidc_transaction(
+                    session, tenant_id=tenant.id, pkce_encryption_key=key,
+                )
+                assert False, "invalid encryption key should be rejected"
             except ValueError:
                 pass
     engine.dispose()
