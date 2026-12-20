@@ -5,6 +5,7 @@ external identity validation. They do not authenticate users or expose routes.
 The caller owns transaction commit/rollback.
 """
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from uuid import UUID
 
 from sqlalchemy import select
@@ -45,7 +46,7 @@ def _record(
         action=action,
         target_ref=f"admin:{target_id}",
         outcome=outcome,
-        created_at=__import__("datetime").datetime.now(__import__("datetime").timezone.utc),
+        created_at=datetime.now(timezone.utc),
         metadata_safe=metadata_safe or {},
     ))
 
