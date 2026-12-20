@@ -34,6 +34,23 @@ class SyntheticTelemetryWindow(BaseModel):
     repeated_observations: int = Field(default=0, ge=0, le=100)
 
 
+class ScoreComponent(BaseModel):
+    """One normalized input and its auditable contribution to the total score."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: Literal[
+        "baseline_deviation",
+        "corroborating_signals",
+        "repeated_observations",
+        "baseline_quality",
+    ]
+    observed_value: float = Field(ge=0.0)
+    normalized_value: float = Field(ge=0.0, le=1.0)
+    weight: float = Field(ge=0.0, le=1.0)
+    contribution: float = Field(ge=0.0, le=1.0)
+
+
 class AIAnalysisResult(BaseModel):
     """Explainable result; score is a review-priority signal, not proof of attack."""
 
@@ -47,17 +64,20 @@ class AIAnalysisResult(BaseModel):
     anomaly_score: float = Field(ge=0.0, le=1.0)
     confidence: float = Field(ge=0.0, le=1.0)
     risk_level: Literal["undetermined", "low", "moderate", "high"]
+    score_breakdown: list[ScoreComponent] = Field(default_factory=list)
     reasons: list[str] = Field(default_factory=list)
     limitations: list[str] = Field(default_factory=list)
 
 
 def analyze_synthetic_window(event: SyntheticTelemetryWindow) -> AIAnalysisResult:
-    """Score a synthetic feature window using documented weighted indicators."""
+    """Score a synthetic feature window and expose every weighted contribution."""
     limitations = [
-        "Prototype v0.1 uses transparent weighted rules; it is not a trained ML model.",
+        "Prototype v0.3 uses transparent weighted rules; it is not a trained ML model.",
         "A high score indicates review priority, not proof of malicious activity.",
+        "Confidence expresses evidence quality, not the probability of an attack.",
         "Results require corroboration and review by an authorized analyst.",
         "Only synthetic feature summaries are accepted; no live traffic is inspected.",
+        "Weights and thresholds are uncalibrated research defaults, not production settings.",
     ]
 
     if not event.source_is_authorized:
@@ -73,32 +93,47 @@ def analyze_synthetic_window(event: SyntheticTelemetryWindow) -> AIAnalysisResul
     baseline_quality = min(event.baseline_sample_count / 100.0, 1.0)
     corroboration = min(event.corroborating_signal_count / 4.0, 1.0)
     recurrence = min(event.repeated_observations / 5.0, 1.0)
-
-    score = (
-        0.50 * event.deviation_score
-        + 0.25 * corroboration
-        + 0.15 * recurrence
-        + 0.10 * baseline_quality
-    )
-    score = round(min(max(score, 0.0), 1.0), 4)
+    components = [
+        ScoreComponent(
+            name="baseline_deviation",
+            observed_value=event.deviation_score,
+            normalized_value=event.deviation_score,
+            weight=0.50,
+            contribution=round(0.50 * event.deviation_score, 4),
+        ),
+        ScoreComponent(
+            name="corroborating_signals",
+            observed_value=event.corroborating_signal_count,
+            normalized_value=round(corroboration, 4),
+            weight=0.25,
+            contribution=round(0.25 * corroboration, 4),
+        ),
+        ScoreComponent(
+            name="repeated_observations",
+            observed_value=event.repeated_observations,
+            normalized_value=round(recurrence, 4),
+            weight=0.15,
+            contribution=round(0.15 * recurrence, 4),
+        ),
+        ScoreComponent(
+            name="baseline_quality",
+            observed_value=event.baseline_sample_count,
+            normalized_value=round(baseline_quality, 4),
+            weight=0.10,
+            contribution=round(0.10 * baseline_quality, 4),
+        ),
+    ]
+    score = round(sum(item.contribution for item in components), 4)
 
     # Confidence expresses evidence quality, not the probability of an attack.
     confidence = round(
-        min(
-            0.20
-            + 0.35 * baseline_quality
-            + 0.25 * corroboration
-            + 0.20 * recurrence,
-            1.0,
-        ),
+        min(0.20 + 0.35 * baseline_quality + 0.25 * corroboration + 0.20 * recurrence, 1.0),
         4,
     )
-
     reasons = [
-        f"Baseline deviation contribution: {event.deviation_score:.2f} (weight 0.50).",
-        f"Corroborating-signal contribution: {event.corroborating_signal_count} signals.",
-        f"Repeated-observation contribution: {event.repeated_observations} observations.",
-        f"Baseline quality uses {event.baseline_sample_count} reference samples.",
+        f"{item.name}: normalized={item.normalized_value:.2f}, "
+        f"weight={item.weight:.2f}, contribution={item.contribution:.2f}."
+        for item in components
     ]
 
     if score >= 0.65:
@@ -116,13 +151,14 @@ def analyze_synthetic_window(event: SyntheticTelemetryWindow) -> AIAnalysisResul
 
     return AIAnalysisResult(
         engine="explainable-anomaly-scorer",
-        model_version="0.1.0",
+        model_version="0.3.0",
         scenario=event.scenario,
         asset_id=event.asset_id,
         status=status,
         anomaly_score=score,
         confidence=confidence,
         risk_level=risk,
+        score_breakdown=components,
         reasons=reasons,
         limitations=limitations,
     )
@@ -135,13 +171,14 @@ def _withheld(
 ) -> AIAnalysisResult:
     return AIAnalysisResult(
         engine="explainable-anomaly-scorer",
-        model_version="0.1.0",
+        model_version="0.3.0",
         scenario=event.scenario,
         asset_id=event.asset_id,
         status="insufficient_data",
         anomaly_score=0.0,
         confidence=0.0,
         risk_level="undetermined",
+        score_breakdown=[],
         reasons=[reason],
         limitations=limitations,
     )
