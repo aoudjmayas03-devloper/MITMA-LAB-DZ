@@ -68,3 +68,19 @@ def evaluate_synthetic_dataset(
         specificity=round(specificity, 4),
         f1_score=round(f1, 4),
     )
+
+
+def evaluate_synthetic_dataset_by_scenario(
+    samples: Iterable[LabeledSyntheticSample], *, review_threshold: float = 0.35
+) -> dict[str, BinaryEvaluation]:
+    """Return separate metrics per scenario to expose uneven synthetic behavior."""
+    rows = list(samples)
+    if not rows:
+        raise ValueError("at least one labelled sample is required")
+    grouped: dict[str, list[LabeledSyntheticSample]] = {}
+    for row in rows:
+        grouped.setdefault(row.telemetry.scenario, []).append(row)
+    return {
+        scenario: evaluate_synthetic_dataset(group, review_threshold=review_threshold)
+        for scenario, group in sorted(grouped.items())
+    }
