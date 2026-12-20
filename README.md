@@ -76,7 +76,7 @@ pytest -q backend/tests
 
 ### AI engine status
 
-The first AI-oriented component is `backend/app/ai_engine.py`. Version 0.5 includes per-scenario and threshold-sensitivity synthetic benchmark diagnostics; the scorer is still a deterministic weighted anomaly scorer, **not a trained machine-learning model**. It is deliberately limited to synthetic inputs and fails closed when source authorization or baseline quality is insufficient. Its score is a review-priority signal, not an attack probability.
+The first AI-oriented component is `backend/app/ai_engine.py`. Version 0.5 includes per-scenario and threshold-sensitivity synthetic benchmark diagnostics; the scorer is still a deterministic weighted anomaly scorer, **not a trained machine-learning model**. Real-world dataset authorization, labelling, and governance are prerequisites for training; see [AI Dataset Governance](docs/AI_DATASET_GOVERNANCE.md). It is deliberately limited to synthetic inputs and fails closed when source authorization or baseline quality is insufficient. Its score is a review-priority signal, not an attack probability.
 
 See [AI Detection Engine — Prototype v0.5](docs/AI_DETECTION_ENGINE.md) for the formula, auditable score breakdown, thresholds, validation boundaries, and next research steps.
 
@@ -85,7 +85,7 @@ See [AI Detection Engine — Prototype v0.5](docs/AI_DETECTION_ENGINE.md) for th
 1. Establish validated schemas, tests, and safe synthetic fixtures. (In progress.)
 2. Add authenticated sensor identity and tenant isolation. (Authorization policy helper, salted credential verification, tenant-scoped credential storage, explicit asset/event-family grants, database-backed principal construction, audited lifecycle operations, migrations, and tests added; HTTP endpoints and secure provisioning remain out of scope.)
 3. Add event persistence, migrations, and idempotent ingestion. (Tenant-scoped SQLAlchemy models, PostgreSQL/SQLite engine factory, initial Alembic migration, and a metadata-only ingestion service with tests added; CI and PostgreSQL integration remain unverified; no public ingestion route is enabled.)
-4. Build explainable detection engines. (Initial synthetic anomaly-scoring baseline added; dataset validation, calibration, drift analysis, and a separately evaluated trained model remain future work.)
+4. Build explainable detection engines. (Synthetic anomaly-scoring baseline, explainable score breakdown, per-scenario evaluation, and threshold sensitivity checks added; authorized dataset governance, calibration, drift analysis, and a separately evaluated trained model remain future work.)
 5. Add evidence provenance, access controls, and audit trails.
 6. Add administrator identity and RBAC. (Tenant-scoped admin records, role allowlist, custom permission grants, audit linkage, deny-by-default authorization, external OIDC subject mapping after trusted token validation, guarded sensor lifecycle operations with admin-attributed audit records, tenant-scoped audit history queries, administrator activation/deactivation and allowlisted custom permission grant/revocation services with audit attribution, hashed server-side session records with idle/absolute expiry and revocation, migrations, and tests added; OIDC token validation, cookie/CSRF middleware, and admin HTTP routes remain out of scope; the integration contract and release gates are documented in [Administrator OIDC Integration Plan](docs/ADMIN_OIDC_INTEGRATION.md) and [CSRF Protection](docs/CSRF_PROTECTION.md).)
 7. Add analyst dashboard and controlled response workflows.
