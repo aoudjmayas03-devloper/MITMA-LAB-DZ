@@ -4,7 +4,11 @@ This adapter is deliberately route-free. It consumes only an already-bound
 server-side callback context and returns a verified immutable identity; raw
 OAuth tokens never leave this function.
 """
+import base64
 from datetime import datetime
+import hashlib
+import re
+from hmac import compare_digest
 from typing import Any, Mapping, Protocol
 
 from .oidc_claims import VerifiedOIDCIdentity, validate_verified_id_token_claims
@@ -16,6 +20,21 @@ from .oidc_config import (
 )
 from .oidc_pre_auth import OIDCLoginCallbackContext
 from .oidc_transactions import validate_oidc_nonce
+
+
+def _validate_pkce_context(callback: OIDCLoginCallbackContext) -> bool:
+    verifier = callback.pkce_verifier
+    challenge = callback.pkce_challenge
+    if (
+        not isinstance(verifier, str)
+        or not re.fullmatch(r"[A-Za-z0-9._~-]{43,128}", verifier)
+        or not isinstance(challenge, str)
+        or not re.fullmatch(r"[A-Za-z0-9_-]{43}", challenge)
+    ):
+        return False
+    digest = hashlib.sha256(verifier.encode("ascii")).digest()
+    expected = base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
+    return compare_digest(expected, challenge)
 
 
 ALLOWED_ID_TOKEN_ALGORITHMS = frozenset(
@@ -76,6 +95,8 @@ async def exchange_and_verify_oidc_callback(
         presented_nonce=callback.nonce,
     ):
         raise ValueError("Server-side OIDC nonce context is inconsistent.")
+    if not _validate_pkce_context(callback):
+        raise ValueError("Server-side OIDC PKCE context is inconsistent.")
 
     metadata = await client.load_server_metadata()
     if not isinstance(metadata, Mapping):
