@@ -35,8 +35,8 @@ class Sensor(Base):
     __tablename__ = "sensors"
     __table_args__ = (UniqueConstraint("tenant_id", "id", name="uq_sensor_tenant_id"),)
 
-    id: Mapped[object] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
-    tenant_id: Mapped[object] = mapped_column(Uuid(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
     label: Mapped[str] = mapped_column(String(120), nullable=False)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
@@ -48,8 +48,8 @@ class Asset(Base):
         UniqueConstraint("tenant_id", "id", name="uq_asset_tenant_id"),
     )
 
-    id: Mapped[object] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
-    tenant_id: Mapped[object] = mapped_column(Uuid(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
     asset_ref: Mapped[str] = mapped_column(String(64), nullable=False)
     label: Mapped[str] = mapped_column(String(120), nullable=False)
 
@@ -71,11 +71,11 @@ class SecurityEvent(Base):
         Index("ix_event_tenant_observed", "tenant_id", "observed_at"),
     )
 
-    id: Mapped[object] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
-    tenant_id: Mapped[object] = mapped_column(Uuid(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
-    sensor_id: Mapped[object] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    sensor_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     asset_ref: Mapped[str] = mapped_column(String(64), nullable=False)
-    external_event_id: Mapped[object] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    external_event_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     event_family: Mapped[str] = mapped_column(String(48), nullable=False)
     observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
@@ -94,8 +94,8 @@ class AuditRecord(Base):
         Index("ix_audit_tenant_created", "tenant_id", "created_at"),
     )
 
-    id: Mapped[object] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
-    tenant_id: Mapped[object] = mapped_column(Uuid(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
     sensor_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
     actor_type: Mapped[str] = mapped_column(String(24), nullable=False)
     action: Mapped[str] = mapped_column(String(64), nullable=False)
