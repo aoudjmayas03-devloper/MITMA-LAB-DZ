@@ -79,11 +79,6 @@ class ScenarioEvaluationReport(BaseModel):
     f1_score: float = Field(ge=0.0, le=1.0)
 
 
-# Extend the top-level report with per-scenario diagnostics.
-SyntheticEvaluationReport.model_rebuild()
-
-
-
 class ThresholdEvaluationReport(BaseModel):
     """Metrics at one explicitly synthetic review threshold."""
 
