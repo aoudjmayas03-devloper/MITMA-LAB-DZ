@@ -292,3 +292,16 @@ returns the verifier only to the trusted route/service layer. It leaves SQL
 transaction ownership with the caller. Unit tests cover verifier non-exposure,
 missing/wrong binding, expiry, replay, and wrong encryption key. No HTTP routes
 or token exchange are enabled by this adapter.
+
+
+## Post-verification session establishment service
+
+`backend/app/admin_login.py` now composes the trusted identity-to-tenant
+lookup with creation of a fresh server-side administrator session. It accepts
+the typed identity emitted by the post-verification claims helper and the
+tenant bound to the consumed OIDC transaction. Unknown, inactive, or
+cross-tenant identities fail closed and do not receive sessions. The service
+does not parse tokens or verify signatures; its caller must first use the
+maintained OIDC relying-party library and validate issuer, audience, expiry,
+nonce, and PKCE context. Session and transaction writes remain in the
+caller-owned database transaction. Tests use synthetic identities only.
