@@ -51,7 +51,7 @@ class SyntheticEvaluationReport(BaseModel):
     recall: float = Field(ge=0.0, le=1.0)
     specificity: float = Field(ge=0.0, le=1.0)
     f1_score: float = Field(ge=0.0, le=1.0)
-
+    by_scenario: list["ScenarioEvaluationReport"] = Field(min_length=1)
 
 
 class ScenarioEvaluationReport(BaseModel):
