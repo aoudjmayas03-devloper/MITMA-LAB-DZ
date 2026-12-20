@@ -1,10 +1,8 @@
-import pytest
-
 from app.ai_dataset_contract import GovernedDatasetRecord
 from app.ai_dataset_quality import audit_governed_dataset
 from app.ai_dataset_split import split_governed_dataset
 from app.ai_dataset_release import assess_model_release
-from app.ai_evaluation import evaluate_synthetic_dataset
+from app.ai_evaluation import BinaryEvaluation
 
 
 def record(sample_id, label, environment):
@@ -31,31 +29,25 @@ def record(sample_id, label, environment):
 def approved_fixture():
     rows = [
         record("a", "confirmed_benign", "env-a"),
-        record("b", "confirmed_incident", "env-b"),
-        record("c", "confirmed_benign", "env-c"),
-        record("d", "confirmed_incident", "env-d"),
-        record("e", "confirmed_benign", "env-e"),
-        record("f", "confirmed_incident", "env-f"),
+        record("b", "confirmed_incident", "env-a"),
+        record("c", "confirmed_benign", "env-b"),
+        record("d", "confirmed_incident", "env-b"),
+        record("e", "confirmed_benign", "env-c"),
+        record("f", "confirmed_incident", "env-c"),
     ]
     split = split_governed_dataset(rows)
     quality = audit_governed_dataset(rows)
-    # Build a count-consistent evaluation object using the existing evaluator.
-    from app.ai_synthetic_dataset import build_synthetic_dataset
-    evaluation = evaluate_synthetic_dataset(
-        build_synthetic_dataset(benign_count=50, anomalous_count=50),
-        review_threshold=0.35,
-    )
-    evaluation = evaluation.__class__(
+    evaluation = BinaryEvaluation(
         sample_count=len(split.holdout),
         true_positive=1,
         false_positive=0,
         true_negative=1,
-        false_negative=max(0, len(split.holdout) - 2),
-        accuracy=1.0 / len(split.holdout),
+        false_negative=0,
+        accuracy=1.0,
         precision=1.0,
-        recall=1.0 / (1 + max(0, len(split.holdout) - 2)),
+        recall=1.0,
         specificity=1.0,
-        f1=0.5,
+        f1_score=1.0,
     )
     return quality, split, evaluation
 
@@ -104,7 +96,7 @@ def test_release_gate_rejects_quality_warnings_and_holdout_mismatch():
         class_imbalance_ratio=1.0,
         warnings=("unreviewed labels",),
     )
-    bad_evaluation = evaluation.__class__(
+    bad_evaluation = BinaryEvaluation(
         sample_count=evaluation.sample_count + 1,
         true_positive=evaluation.true_positive,
         false_positive=evaluation.false_positive,
@@ -114,7 +106,7 @@ def test_release_gate_rejects_quality_warnings_and_holdout_mismatch():
         precision=evaluation.precision,
         recall=evaluation.recall,
         specificity=evaluation.specificity,
-        f1=evaluation.f1,
+        f1_score=evaluation.f1_score,
     )
     result = assess_model_release(
         dataset_id="field-study-v1",
