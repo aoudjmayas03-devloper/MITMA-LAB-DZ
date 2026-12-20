@@ -10,7 +10,7 @@ from app.admin_sessions import (
     validate_admin_session,
 )
 from app.admin_rbac import AdminPrincipal
-from app.persistence import (\n    AdminPermissionGrant, AdminSession, AdminUser, AuditRecord, Base, Tenant,\n)
+from app.persistence import AdminPermissionGrant, AdminSession, AdminUser, AuditRecord, Base, Tenant
 
 
 def setup_db():
