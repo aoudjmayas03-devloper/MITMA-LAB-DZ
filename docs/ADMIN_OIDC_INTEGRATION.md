@@ -223,3 +223,16 @@ successfully validated the ID-token signature and cryptographic profile.
 The adapter does not exchange authorization codes, persist PKCE verifiers,
 create browser sessions, or expose HTTP routes. It must not be wired directly
 to unverified decoded JWT payloads.
+
+## OIDC transaction metadata retention (implemented)
+
+`backend/app/oidc_retention.py` provides a bounded cleanup service for
+expired authorization transactions. It deletes only records whose expiry is
+older than a configurable retention cutoff, processes at most 5,000 records
+per call, validates timezone-aware time input, and leaves recent/active
+transactions untouched. The caller owns the database transaction and commit.
+The service is maintenance-only; it does not participate in authentication,
+does not expose an HTTP route, and does not delete administrator sessions or
+audit records. Tests cover retention boundaries, batch limits, and invalid
+parameters. Production scheduling and database-specific operational monitoring
+remain deployment responsibilities.
