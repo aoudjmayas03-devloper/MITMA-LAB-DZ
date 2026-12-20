@@ -11,7 +11,7 @@ Version 0.2 adds:
 
 - `backend/app/ai_synthetic_dataset.py`: deterministic labelled toy samples;
 - `backend/app/ai_evaluation.py`: dependency-free confusion-matrix metrics;
-- tests for reproducibility, metric bounds, invalid inputs, and determinism.
+- tests for reproducibility, metric bounds, invalid inputs, and determinism. The read-only `GET /api/v1/ai/evaluation-synthetic` endpoint exposes the same fixed 100-sample synthetic benchmark as a JSON report.
 
 ## Synthetic evaluation dataset
 
