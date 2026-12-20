@@ -251,3 +251,16 @@ ciphertext, and a wrong key fail closed. Key rotation and re-encryption of
 still-live transactions must be designed by the deployment before rotating
 the configured key. This remains a service primitive, not a browser login
 flow or a replacement for Authlib's full OIDC validation.
+
+## Initiating-browser binding (implemented)
+
+Migration `0010_oidc_browser_binding` adds a SHA-256 digest of a random,
+short-lived browser-binding token to each OIDC transaction. The raw token is
+returned only to the trusted backend integration, which must set it in a
+short-lived, host-only, Secure, HttpOnly cookie with an explicit SameSite
+policy and narrow path. The callback adapter must present that cookie value
+alongside state; the service compares its digest in constant time before
+allowing transaction consumption. Missing or incorrect bindings fail closed.
+The cookie integration, browser routes, callback flow, and deployment cookie
+policy are not yet implemented. Existing pre-migration rows have no binding
+digest and cannot be consumed by this stricter service.
