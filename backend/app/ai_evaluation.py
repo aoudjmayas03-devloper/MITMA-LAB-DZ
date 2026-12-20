@@ -1,0 +1,70 @@
+"""Small dependency-free metrics for evaluating the synthetic AI baseline."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Iterable
+
+from .ai_engine import analyze_synthetic_window
+from .ai_synthetic_dataset import LabeledSyntheticSample
+
+
+@dataclass(frozen=True)
+class BinaryEvaluation:
+    sample_count: int
+    true_positive: int
+    false_positive: int
+    true_negative: int
+    false_negative: int
+    accuracy: float
+    precision: float
+    recall: float
+    specificity: float
+    f1_score: float
+
+
+def evaluate_synthetic_dataset(
+    samples: Iterable[LabeledSyntheticSample], *, review_threshold: float = 0.35
+) -> BinaryEvaluation:
+    """Evaluate review-threshold decisions; metrics describe only supplied data."""
+    if not 0.0 <= review_threshold <= 1.0:
+        raise ValueError("review_threshold must be between 0.0 and 1.0")
+
+    rows = list(samples)
+    if not rows:
+        raise ValueError("at least one labelled sample is required")
+
+    tp = fp = tn = fn = 0
+    for row in rows:
+        result = analyze_synthetic_window(row.telemetry)
+        predicted = result.anomaly_score >= review_threshold
+        if predicted and row.expected_anomaly:
+            tp += 1
+        elif predicted and not row.expected_anomaly:
+            fp += 1
+        elif not predicted and not row.expected_anomaly:
+            tn += 1
+        else:
+            fn += 1
+
+    total = len(rows)
+    precision = tp / (tp + fp) if tp + fp else 0.0
+    recall = tp / (tp + fn) if tp + fn else 0.0
+    specificity = tn / (tn + fp) if tn + fp else 0.0
+    accuracy = (tp + tn) / total
+    f1 = (
+        2 * precision * recall / (precision + recall)
+        if precision + recall
+        else 0.0
+    )
+    return BinaryEvaluation(
+        sample_count=total,
+        true_positive=tp,
+        false_positive=fp,
+        true_negative=tn,
+        false_negative=fn,
+        accuracy=round(accuracy, 4),
+        precision=round(precision, 4),
+        recall=round(recall, 4),
+        specificity=round(specificity, 4),
+        f1_score=round(f1, 4),
+    )
