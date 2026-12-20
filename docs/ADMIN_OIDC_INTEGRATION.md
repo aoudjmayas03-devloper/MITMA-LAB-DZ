@@ -136,3 +136,24 @@ Administrative HTTP endpoints remain disabled until a maintainer has verified
 the complete OIDC-to-session-to-CSRF-to-RBAC path, all tests pass, configuration
 is documented, secrets are provisioned outside the repository, and an
 independent security review has approved the deployment-specific design.
+
+
+## Implemented transaction primitives
+
+The repository now contains `backend/app/oidc_transactions.py` and migration
+`0008_admin_oidc_transactions`. The service creates high-entropy state and
+nonce values, an S256 PKCE challenge, and a short-lived server-side transaction.
+Only SHA-256 digests of state and nonce are persisted. State consumption uses a
+conditional database update so a consumed or expired transaction is rejected;
+the caller must commit the transaction to make consumption durable.
+
+The PKCE verifier is returned to the trusted backend integration and is not
+stored by this table. The future OIDC adapter must retain it in a protected,
+short-lived server-side transaction store and supply it only during the token
+exchange. The stored challenge must be compared with the vetted OIDC client's
+transaction context. The application still does not exchange authorization
+codes, validate ID-token signatures/claims, contact discovery/JWKS endpoints,
+or expose login/callback routes.
+
+The new tests cover S256 challenge generation, one-time state consumption,
+nonce comparison, expiry, unknown tenants, and invalid transaction lifetimes.
