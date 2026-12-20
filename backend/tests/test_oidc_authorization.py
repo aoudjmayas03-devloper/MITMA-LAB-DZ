@@ -5,7 +5,9 @@ from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
 import pytest
+from authlib.integrations.starlette_client import OAuth
 
+from app.oidc_client import register_admin_oidc_client
 from app.oidc_authorization import build_oidc_authorization_url
 from app.oidc_config import OIDCProviderConfig
 from app.oidc_pre_auth import OIDCLoginStart
@@ -85,6 +87,41 @@ def test_builds_authorization_url_with_exact_server_transaction_values():
     assert client.args["nonce"] == started.nonce
     assert client.args["code_challenge"] == started.pkce_challenge
     assert "code_verifier" not in client.args
+
+
+@pytest.mark.asyncio
+async def test_actual_authlib_client_builds_url_without_request_session_or_network():
+    registered = register_admin_oidc_client(
+        OAuth(),
+        config(),
+        client_secret="synthetic-test-client-secret",
+        production=True,
+    )
+    registered.server_metadata.update(
+        {
+            "issuer": config().issuer,
+            "authorization_endpoint": "https://identity.example.test/authorize",
+            "token_endpoint": "https://identity.example.test/token",
+            "jwks_uri": "https://identity.example.test/jwks",
+            "response_types_supported": ["code"],
+            "grant_types_supported": ["authorization_code"],
+            "code_challenge_methods_supported": ["S256"],
+            "token_endpoint_auth_methods_supported": ["client_secret_basic"],
+            "id_token_signing_alg_values_supported": ["RS256"],
+            "_loaded_at": 1,
+        }
+    )
+    started = transaction()
+    url = await build_oidc_authorization_url(
+        registered, started, config=config(), production=True
+    )
+    query = parse_qs(urlsplit(url).query)
+    assert url.startswith("https://identity.example.test/authorize?")
+    assert query["state"] == [started.state]
+    assert query["nonce"] == [started.nonce]
+    assert query["code_challenge"] == [started.pkce_challenge]
+    assert query["code_challenge_method"] == ["S256"]
+    assert query["redirect_uri"] == [config().redirect_uri]
 
 
 def test_rejects_discovery_issuer_mismatch_before_url_creation():
