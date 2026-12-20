@@ -88,8 +88,8 @@ def test_expired_or_unknown_oidc_state_is_rejected():
     with Session(engine) as session:
         tenant = seed_tenant(session)
         started = begin_oidc_transaction(
-            session, tenant_id=tenant.id, now=now,
-            lifetime=timedelta(minutes=1),
+            session, tenant_id=tenant.id, pkce_encryption_key=TEST_PKCE_KEY,
+            now=now, lifetime=timedelta(minutes=1),
         )
         assert consume_oidc_transaction(
             session, state=started.state, pkce_encryption_key=TEST_PKCE_KEY,
