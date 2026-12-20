@@ -38,6 +38,8 @@ def setup_db():
 
 def seed(session):
     tenant = Tenant(id=uuid4(), name="Lifecycle Tenant")
+    session.add(tenant)
+    session.flush()
     sensor = Sensor(id=uuid4(), tenant_id=tenant.id, label="Lifecycle sensor", active=True)
     asset = Asset(tenant_id=tenant.id, asset_ref="lifecycle-router", label="Router")
     from app.credentials import derive_sensor_secret
