@@ -68,6 +68,19 @@ def test_event_retry_is_unique_within_tenant():
     engine.dispose()
 
 
+def test_same_external_event_id_is_allowed_in_different_tenants():
+    engine = setup_db()
+    with Session(engine) as session:
+        tenant_a, sensor_a = seed_tenant(session, "Tenant A")
+        tenant_b, sensor_b = seed_tenant(session, "Tenant B")
+        shared_external_id = uuid4()
+        session.add_all([
+            make_event(tenant_a, sensor_a, shared_external_id),
+            make_event(tenant_b, sensor_b, shared_external_id),
+        ])
+        session.commit()
+    engine.dispose()
+
 def test_event_cannot_reference_sensor_from_another_tenant():
     engine = setup_db()
     with Session(engine) as session:
