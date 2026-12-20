@@ -8,7 +8,7 @@ identity, email, tenant, role, or permission values.
 """
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any
+from uuid import UUID
 
 from sqlalchemy.orm import Session
 
@@ -21,7 +21,7 @@ from .oidc_pre_auth import OIDCLoginCallbackContext
 @dataclass(frozen=True)
 class AdminLoginResult:
     session: IssuedAdminSession
-    tenant_id: Any
+    tenant_id: UUID
 
 
 def establish_admin_session_after_oidc(
