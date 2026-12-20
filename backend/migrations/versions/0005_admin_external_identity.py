@@ -11,22 +11,21 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    op.add_column(
-        "admin_users",
-        sa.Column("identity_provider", sa.String(length=255), nullable=True),
-    )
-    op.add_column(
-        "admin_users",
-        sa.Column("subject_id", sa.String(length=255), nullable=True),
-    )
-    op.create_unique_constraint(
-        "uq_admin_external_identity",
-        "admin_users",
-        ["tenant_id", "identity_provider", "subject_id"],
-    )
+    with op.batch_alter_table("admin_users") as batch_op:
+        batch_op.add_column(
+            sa.Column("identity_provider", sa.String(length=255), nullable=True),
+        )
+        batch_op.add_column(
+            sa.Column("subject_id", sa.String(length=255), nullable=True),
+        )
+        batch_op.create_unique_constraint(
+            "uq_admin_external_identity",
+            ["tenant_id", "identity_provider", "subject_id"],
+        )
 
 
 def downgrade() -> None:
-    op.drop_constraint("uq_admin_external_identity", "admin_users", type_="unique")
-    op.drop_column("admin_users", "subject_id")
-    op.drop_column("admin_users", "identity_provider")
+    with op.batch_alter_table("admin_users") as batch_op:
+        batch_op.drop_constraint("uq_admin_external_identity", type_="unique")
+        batch_op.drop_column("subject_id")
+        batch_op.drop_column("identity_provider")
