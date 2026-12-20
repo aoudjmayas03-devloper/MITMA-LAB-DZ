@@ -79,7 +79,7 @@ pytest -q backend/tests
 3. Add event persistence, migrations, and idempotent ingestion. (Tenant-scoped SQLAlchemy models, PostgreSQL/SQLite engine factory, initial Alembic migration, and a metadata-only ingestion service with tests added; CI and PostgreSQL integration remain unverified; no public ingestion route is enabled.)
 4. Add explainable detection engines for additional threat families.
 5. Add evidence provenance, access controls, and audit trails.
-6. Add administrator identity and RBAC. (Tenant-scoped admin records, role allowlist, custom permission grants, audit linkage, deny-by-default authorization, external OIDC subject mapping after trusted token validation, guarded sensor lifecycle operations with admin-attributed audit records, tenant-scoped audit history queries, migrations, and tests added; token validation and admin HTTP routes remain out of scope.)
+6. Add administrator identity and RBAC. (Tenant-scoped admin records, role allowlist, custom permission grants, audit linkage, deny-by-default authorization, external OIDC subject mapping after trusted token validation, guarded sensor lifecycle operations with admin-attributed audit records, tenant-scoped audit history queries, administrator activation/deactivation and allowlisted custom permission grant/revocation services with audit attribution, migrations, and tests added; token validation and admin HTTP routes remain out of scope.)
 7. Add analyst dashboard and controlled response workflows.
 
 ## Safety and responsible use
