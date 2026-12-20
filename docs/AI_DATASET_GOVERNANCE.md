@@ -41,7 +41,7 @@ The feature allowlist is intentionally narrow:
 
 Unknown fields are rejected. Payloads, credentials, tokens, private keys, and message contents are not part of this contract. The validator checks record shape, bounds, required provenance references, non-empty datasets, and unique sample IDs. It cannot verify permission documents or approve a dataset; those remain human governance responsibilities.
 
-## Minimum dataset card
+## Leakage-resistant split implementation\n\nThe module `backend/app/ai_dataset_split.py` implements a deterministic group split. Records sharing either an environment reference or a time-window reference are joined into the same connected group and cannot cross train, validation, and holdout partitions. It rejects duplicate sample IDs, invalid ratios, and datasets with fewer than three independent groups. This conservative rule can produce uneven partitions when groups are large or linked; the resulting split must be inspected and documented before evaluation. It does not infer statistical independence or replace expert review.\n\n## Minimum dataset card
 
 For every admitted dataset, record:
 
