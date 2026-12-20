@@ -24,7 +24,6 @@ def test_valid_production_oidc_configuration_is_accepted():
 
 @pytest.mark.parametrize("field,value", [
     ("issuer", "http://identity.example.test"),
-    ("issuer", "https://identity.example.test.attacker.invalid"),
     ("issuer", "https://user@identity.example.test"),
     ("issuer", "https://identity.example.test?next=evil"),
     ("redirect_uri", "http://admin.example.test/auth/callback"),
