@@ -4,7 +4,7 @@ This module does not perform network requests, token exchange, JWT validation,
 or login routing. A vetted OIDC client must retain the PKCE verifier in its
 protected server-side transaction store and validate the ID token.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 import base64
 import hashlib
@@ -22,20 +22,20 @@ from .persistence import AdminAuthTransaction, Tenant
 @dataclass(frozen=True)
 class OIDCTransactionStart:
     transaction_id: UUID
-    state: str
-    nonce: str
-    pkce_verifier: str
+    state: str = field(repr=False)
+    nonce: str = field(repr=False)
+    pkce_verifier: str = field(repr=False)
     pkce_challenge: str
-    browser_binding_token: str
+    browser_binding_token: str = field(repr=False)
 
 
 @dataclass(frozen=True)
 class ConsumedOIDCTransaction:
     tenant_id: UUID
     nonce_hash: bytes
-    nonce: str
+    nonce: str = field(repr=False)
     pkce_challenge: str
-    pkce_verifier: str
+    pkce_verifier: str = field(repr=False)
 
 
 def _utc(value: datetime) -> datetime:
