@@ -157,3 +157,18 @@ or expose login/callback routes.
 
 The new tests cover S256 challenge generation, one-time state consumption,
 nonce comparison, expiry, unknown tenants, and invalid transaction lifetimes.
+
+
+## Static provider configuration validation
+
+`backend/app/oidc_config.py` validates deployment-supplied issuer, client ID,
+registered callback URI, and exact post-login redirect allowlist. Production
+configuration requires HTTPS. Development HTTP is restricted to localhost.
+The redirect helper uses exact string membership, not prefix, suffix, or
+wildcard matching. These checks do not replace OIDC discovery validation,
+TLS verification, token signature verification, or issuer/audience/nonce
+validation by a maintained OIDC relying-party library.
+
+Automated tests cover malformed URLs, credentials embedded in URLs, query
+strings, non-HTTPS production URLs, unsafe development hosts, and redirect
+lookalikes.
