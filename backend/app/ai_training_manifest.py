@@ -70,6 +70,13 @@ def create_training_run_manifest(
     if any(not partitions[name] for name in ("train", "validation", "holdout")):
         raise ValueError("train, validation, and holdout partitions must be non-empty")
 
+    if any(
+        record.dataset_version != dataset_version
+        for records in partitions.values()
+        for record in records
+    ):
+        raise ValueError("all split records must match the declared dataset_version")
+
     partition_ids = {
         name: sorted(record.sample_id for record in records)
         for name, records in partitions.items()
