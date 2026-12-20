@@ -82,3 +82,10 @@ leakage-resistant train/validation/test separation, threshold calibration,
 false-positive analysis, drift monitoring, and independent security review.
 A future trained model must be compared with this transparent baseline and
 retain analyst oversight.
+
+
+## MITM threat-family coverage catalogue
+
+`backend/app/ai_threat_coverage.py` defines a high-level defensive catalogue of ten MITM-related threat families. Five currently have bounded synthetic metadata scenarios: ARP identity changes, unexpected DHCP services, DNS resolver changes, unknown Wi-Fi access points, and certificate-validation failures. The other five—LLMNR/NBT-NS/mDNS abuse, SMB relay indicators, BGP route anomalies, unauthorized traffic exposure, and session-hijacking indicators—are explicitly marked planned and are not claimed as implemented detectors.
+
+The catalogue records the defensive evidence needed for future research and each family's limitations. It does not simulate attack execution, inspect packet payloads, collect credentials or tokens, or perform live network discovery. A synthetic prototype entry is not proof of real-world detection capability. Each planned family needs an authorized, privacy-reviewed telemetry source, dedicated tests, and independent evaluation before its status can change.
