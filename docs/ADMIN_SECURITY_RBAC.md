@@ -40,3 +40,16 @@ to preserve existing sensor/system audit records.
 Migration `0004_admin_rbac` follows `0003_sensor_scope_grants`.
 Apply migrations deliberately in a test database before any deployment.
 The migration and authorization tests have not yet been confirmed by CI.
+
+## External identity integration boundary
+
+Administrator records are bound to a tenant membership plus an immutable
+external identity pair (`identity_provider`, `subject_id`). The same external
+identity may have a separate membership in another tenant. Email is retained
+as a contact/display attribute and is not used as the authentication key.
+
+`load_admin_principal` accepts only issuer and subject values supplied by
+trusted authentication middleware after full OIDC token validation. It does
+not validate tokens itself. Before calling it, the integration must validate
+signature against trusted issuer keys, exact issuer, audience, expiry, and
+nonce/state as appropriate. Unknown subjects are not auto-provisioned.
