@@ -1,0 +1,138 @@
+# Administrator OIDC Integration Plan
+
+## Status and non-goals
+
+This document defines the integration contract for a future administrator sign-in
+flow. It is a design and implementation checklist, not an implemented login
+system. The repository currently has tenant-scoped external identity mapping,
+RBAC services, and hashed server-side session services. It does not yet have an
+OIDC client, token validation middleware, login/callback/logout routes, cookies,
+CSRF middleware, or browser integration. Do not expose administrative routes
+until those pieces are implemented and reviewed together.
+
+## Trust boundaries
+
+The browser is an untrusted client. It may initiate sign-in and receive a
+session cookie, but it must never choose its own tenant membership, role,
+permissions, administrator UUID, or verified identity claims.
+
+Only a vetted OIDC relying-party component may establish the verified identity.
+The application may pass the resulting exact issuer and subject to
+`load_admin_principal`; it must not pass email as an identity key or accept
+claims copied from request parameters, headers, or browser storage.
+
+The application must not implement JWT signature verification by hand. Use a
+maintained OIDC/OAuth library and the provider's trusted discovery/JWKS metadata.
+
+## Authorization Code Flow with PKCE
+
+The future flow should use Authorization Code Flow with PKCE (S256):
+
+1. Generate cryptographically random, one-time state, nonce, and PKCE verifier.
+2. Bind the transaction values to a short-lived server-side pre-authentication
+   record; do not place secrets in application logs.
+3. Redirect only to a configured provider authorization endpoint and a
+   pre-registered exact callback URI.
+4. On callback, require and verify state before exchanging the authorization
+   code using the PKCE verifier.
+5. Validate the ID token using the OIDC library: signature, an explicitly
+   trusted issuer, intended audience/client ID, expiry and applicable time
+   claims, nonce, and authorized algorithm policy.
+6. Reject issuer/subject values that are missing, malformed, or not mapped to
+   an active administrator in the selected tenant.
+7. Resolve the administrator through `load_admin_principal` using the
+   validated issuer and subject. Do not auto-provision unknown identities.
+8. Issue a fresh server-side session using `issue_admin_session` only after
+   all checks succeed.
+9. Return the opaque session secret only through a properly configured cookie;
+   never include it in JSON, a URL, HTML, analytics, or logs.
+10. Consume the pre-authentication transaction so state, nonce, and code cannot
+    be replayed.
+
+The tenant-selection design must be explicit. A tenant slug or invitation may
+help select a candidate tenant, but it is not proof of membership. The final
+membership is always resolved from the database using the validated external
+identity pair and tenant.
+
+## Provider configuration
+
+Keep provider configuration server-side and deployment-specific:
+
+- Exact issuer URL (no wildcard or suffix matching).
+- Client ID and confidential-client secret, if the selected flow requires one.
+- Exact registered redirect URI.
+- Allowed post-login destinations from a fixed allowlist.
+- TLS-only metadata/JWKS endpoints and normal certificate validation.
+- Explicit algorithm policy supported by the chosen library.
+
+Never accept an issuer URL, JWKS URL, audience, callback URL, or redirect
+destination from an untrusted request. Do not commit provider secrets to Git.
+
+## Browser session boundary
+
+After successful OIDC validation, create a new authenticated session; never
+upgrade or reuse a pre-authentication session identifier. The session service
+stores only the digest of the random bearer secret.
+
+For production HTTPS, use a host-only cookie with `Secure`, `HttpOnly`,
+an explicit `SameSite` policy, and a narrow path. Prefer a `__Host-` cookie
+name when deployment constraints permit. Do not put session identifiers in
+localStorage, sessionStorage, URLs, fragments, or client-readable JavaScript.
+
+Logout must revoke the server-side session first and then clear the cookie.
+Authentication, privilege changes, and other trust-boundary transitions must
+rotate the session. Account deactivation must invalidate existing sessions.
+
+## CSRF, CORS, and request protection
+
+For cookie-authenticated state-changing requests:
+
+- Require a session-bound synchronizer CSRF token.
+- Validate the request Origin against an exact configured allowlist.
+- Treat SameSite as defense-in-depth, not the sole CSRF defense.
+- Do not enable wildcard origins with credentialed CORS.
+- Keep allowed methods and headers minimal.
+- Apply rate limits to sign-in initiation, callbacks, and session creation.
+- Use generic authentication failure responses to reduce account discovery.
+- Set appropriate security headers and avoid unsafe inline scripts.
+
+Read-only endpoints still require authentication and authorization. Every
+administrative route must call a permission-checked service; routes must not
+call lower-level lifecycle functions directly.
+
+## Failure handling and audit
+
+Fail closed when provider metadata, signature validation, state, nonce,
+audience, issuer, expiry, or tenant membership cannot be verified. Do not
+fall back to email matching or a local bypass account.
+
+Audit security-relevant outcomes with minimal metadata: provider identifier,
+tenant, internal administrator ID when known, action, outcome, and timestamp.
+Never log authorization codes, ID/access/refresh tokens, cookies, session
+bearers, PKCE verifiers, or raw authentication headers.
+
+## Required test plan
+
+Before enabling any admin route, add automated tests for:
+
+- Invalid signature, issuer, audience, expiry, nonce, and state.
+- Unknown and inactive external identities.
+- Cross-tenant membership isolation.
+- One-time callback/state/code consumption and replay rejection.
+- PKCE verifier mismatch.
+- Safe redirect allowlisting and callback URI exact matching.
+- Cookie flags and session rotation.
+- CSRF token and Origin rejection.
+- Logout revocation, idle/absolute expiry, and deactivation invalidation.
+- Permission denial before any mutation or audit side effect.
+- No secrets in logs, response bodies, URLs, or audit metadata.
+
+Use a local mock OIDC provider and synthetic identities in tests. Never test
+against accounts or systems without explicit authorization.
+
+## Release gate
+
+Administrative HTTP endpoints remain disabled until a maintainer has verified
+the complete OIDC-to-session-to-CSRF-to-RBAC path, all tests pass, configuration
+is documented, secrets are provisioned outside the repository, and an
+independent security review has approved the deployment-specific design.
