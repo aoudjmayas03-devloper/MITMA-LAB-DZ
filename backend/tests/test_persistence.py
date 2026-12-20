@@ -24,9 +24,11 @@ def setup_db():
 
 def seed_tenant(session, name, asset_ref="router-01"):
     tenant = Tenant(id=uuid4(), name=name)
+    session.add(tenant)
+    session.flush()
     sensor = Sensor(id=uuid4(), tenant_id=tenant.id, label=f"{name} sensor")
     asset = Asset(tenant_id=tenant.id, asset_ref=asset_ref, label="Router")
-    session.add_all([tenant, sensor, asset])
+    session.add_all([sensor, asset])
     session.flush()
     return tenant, sensor
 
