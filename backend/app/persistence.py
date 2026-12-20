@@ -186,7 +186,7 @@ class AdminUser(Base):
     __table_args__ = (
         UniqueConstraint("tenant_id", "id", name="uq_admin_user_tenant_id"),
         UniqueConstraint("tenant_id", "email_normalized", name="uq_admin_user_tenant_email"),
-        UniqueConstraint("identity_provider", "subject_id", name="uq_admin_external_identity"),
+        UniqueConstraint("tenant_id", "identity_provider", "subject_id", name="uq_admin_external_identity"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
