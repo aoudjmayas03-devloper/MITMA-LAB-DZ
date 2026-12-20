@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .admin_rbac import AdminPrincipal, KNOWN_PERMISSIONS, authorize_admin_action
-from .persistence import AdminPermissionGrant, AdminUser, AuditRecord
+from .persistence import AdminPermissionGrant, AdminSession, AdminUser, AuditRecord
 
 @dataclass(frozen=True)
 class AdminManagementResult:
@@ -74,6 +74,15 @@ def set_admin_active(
     if target.active == active:
         return AdminManagementResult(True, "no_change")
     target.active = active
+    if not active:
+        revoked_at = datetime.now(timezone.utc)
+        active_sessions = session.scalars(select(AdminSession).where(
+            AdminSession.tenant_id == principal.tenant_id,
+            AdminSession.admin_user_id == target.id,
+            AdminSession.revoked_at.is_(None),
+        )).all()
+        for admin_session in active_sessions:
+            admin_session.revoked_at = revoked_at
     _record(
         session, principal=principal, target_id=target.id,
         action="admin.activated" if active else "admin.deactivated",
