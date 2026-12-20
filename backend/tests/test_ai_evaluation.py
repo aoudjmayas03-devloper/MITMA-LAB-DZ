@@ -76,3 +76,32 @@ def test_scenario_metrics_reject_empty_dataset():
 
     with pytest.raises(ValueError, match="at least one"):
         evaluate_synthetic_dataset_by_scenario([])
+
+
+def test_threshold_sweep_is_ordered_bounded_and_reconciles():
+    from app.ai_evaluation import evaluate_threshold_sweep
+
+    samples = build_synthetic_dataset(benign_count=25, anomalous_count=25, seed=31)
+    sweep = evaluate_threshold_sweep(samples)
+
+    assert list(sweep) == [0.20, 0.35, 0.45, 0.55, 0.65, 0.75]
+    for metrics in sweep.values():
+        assert metrics.sample_count == 50
+        assert (
+            metrics.true_positive + metrics.false_positive
+            + metrics.true_negative + metrics.false_negative
+        ) == 50
+        assert 0.0 <= metrics.precision <= 1.0
+        assert 0.0 <= metrics.recall <= 1.0
+
+
+def test_threshold_sweep_rejects_invalid_or_duplicate_thresholds():
+    from app.ai_evaluation import evaluate_threshold_sweep
+
+    samples = build_synthetic_dataset(benign_count=1, anomalous_count=1)
+    with pytest.raises(ValueError, match="between"):
+        evaluate_threshold_sweep(samples, thresholds=(0.2, 1.1))
+    with pytest.raises(ValueError, match="unique"):
+        evaluate_threshold_sweep(samples, thresholds=(0.2, 0.2))
+    with pytest.raises(ValueError, match="at least one threshold"):
+        evaluate_threshold_sweep(samples, thresholds=())
