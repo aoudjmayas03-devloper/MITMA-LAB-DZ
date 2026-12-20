@@ -74,3 +74,21 @@ The `admin_audit` query service requires `audit.read`, limits page size to
 100 entries, applies tenant filtering in the database query, and orders results
 deterministically. It returns a deliberately narrow metadata projection rather
 than arbitrary event payloads or the unrestricted JSON metadata column.
+
+
+## Administrator lifecycle and custom permission management
+
+The internal `admin_management` service supports tenant-scoped activation and
+deactivation of another administrator, plus granting and revoking custom
+permissions from the fixed `KNOWN_PERMISSIONS` allowlist. Every successful
+change records the acting administrator, target administrator, action, and
+only the minimal safe metadata in the tenant's audit history.
+
+An administrator cannot deactivate their own account through this service,
+which reduces accidental tenant lockout. Inactive actors and actors without
+`admin.users.manage` are denied. Cross-tenant targets are not modified.
+Repeated requests that would make no change do not create duplicate audit
+entries. The caller owns the transaction and must commit or roll back.
+
+These are service-layer functions only: no public admin API, login/session
+flow, OIDC token validation, MFA, or self-service account recovery is enabled.
