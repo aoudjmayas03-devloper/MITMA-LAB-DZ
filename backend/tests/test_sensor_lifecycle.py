@@ -151,3 +151,31 @@ def test_rotation_rejects_expiry_without_timezone():
         ) is None
         assert credential.active is True
     engine.dispose()
+
+
+def test_reactivation_restores_only_non_revoked_credentials():
+    engine = setup_db()
+    with Session(engine) as session:
+        tenant, sensor, credential = seed(session)
+        assert revoke_sensor_credential(
+            session,
+            tenant_id=tenant.id,
+            sensor_id=sensor.id,
+            credential_id=credential.id,
+        )
+        assert set_sensor_active(
+            session,
+            tenant_id=tenant.id,
+            sensor_id=sensor.id,
+            active=False,
+        )
+        assert set_sensor_active(
+            session,
+            tenant_id=tenant.id,
+            sensor_id=sensor.id,
+            active=True,
+        )
+        assert sensor.active is True
+        assert credential.active is False
+        assert credential.revoked_at is not None
+    engine.dispose()
