@@ -2,10 +2,11 @@
 
 ## Status
 
-The repository now contains a credential-verification primitive and a schema
-for storing derived credential material. It is not yet wired to an HTTP route,
-device enrollment workflow, secret manager, or production key-rotation process.
-No public ingestion endpoint is enabled.
+The repository now contains a credential-verification primitive, tenant-scoped
+credential storage, explicit asset/event-family grant tables, and a database-backed
+authentication service that constructs a principal from trusted database rows.
+It is not wired to an HTTP route, device enrollment workflow, secret manager, or
+production key-rotation process. No public ingestion endpoint is enabled.
 
 ## Storage model
 
@@ -25,11 +26,10 @@ enrollment channel and display it only at issuance time.
 
 `verify_sensor_secret` checks the derived verifier with constant-time digest
 comparison and rejects inactive, revoked, expired, or malformed credentials.
-Successful verification alone does not authorize event submission. The server
-must then load the sensor and its current tenant, asset scope, event-family
-scope, and active state from trusted persistence before constructing a
-`SensorPrincipal`. Never trust tenant IDs, sensor IDs, or permissions supplied
-inside an event body or self-asserted token claims.
+Successful verification is followed by a fresh sensor active-state check and
+loading asset/event-family grants from trusted persistence. Only then does the
+service construct a `SensorPrincipal`. Never trust tenant IDs, sensor IDs, or
+permissions supplied inside an event body or self-asserted token claims.
 
 ## Operational requirements before deployment
 
@@ -39,6 +39,8 @@ inside an event body or self-asserted token claims.
 - secret delivery and storage controls appropriate to the deployment;
 - audit events that exclude secret values and derived verifier material;
 - PostgreSQL migration and integration tests;
+- authentication endpoint integration only after HTTPS, throttling, enrollment,
+  audit, and deployment-secret controls are implemented;
 - review of algorithm parameters against the deployment threat model.
 
 This implementation is a defensive foundation, not a claim of production
