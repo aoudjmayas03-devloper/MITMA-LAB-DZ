@@ -92,12 +92,13 @@ See [Security Policy](SECURITY.md), [Architecture](docs/ARCHITECTURE.md), [Resea
 
 Project documentation will progressively be available in Arabic, French, and English.
 
-- **OIDC transaction primitives:** short-lived state/nonce digests, one-time state consumption, and PKCE S256 challenge support. See [OIDC integration plan](docs/ADMIN_OIDC_INTEGRATION.md).
+- **OIDC transaction primitives:** short-lived state/nonce digests, encrypted nonce and PKCE verifier, browser binding, one-time state consumption, and PKCE S256 support. See [OIDC integration plan](docs/ADMIN_OIDC_INTEGRATION.md).
 
 - **OIDC provider configuration validation:** strict HTTPS issuer/callback checks and exact post-login redirect allowlisting. This is configuration validation, not token validation.
 
 - **OIDC post-verification claim checks:** issuer, subject, audience/authorized-party, time claims, and nonce checks that run only after a vetted relying-party library verifies the token signature. No token parsing or signature verification is implemented by this helper.
 
 - **Authlib OIDC client registration:** a configured relying-party client can be constructed from trusted deployment settings. This does not enable login routes or browser sessions; see the OIDC integration plan for the required server-side transaction/session adapter.
+- **Authlib OIDC callback verification adapter:** performs a route-free authorization-code exchange with the server-side PKCE verifier, exact discovery-issuer and signing-algorithm checks, and Authlib ID-token verification. It returns only a verified issuer/subject identity; browser routes, cookie wiring, session issuance, and CSRF middleware are not enabled.
 
 - **OIDC verified identity resolution:** post-verification claims are checked before resolving an active administrator by exact issuer/subject within the selected tenant. This adapter accepts only claims already verified by Authlib or another maintained relying-party library; it does not implement token verification or login routes.
