@@ -1,7 +1,8 @@
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from sqlalchemy import create_engine
+import pytest
+from sqlalchemy import create_engine, event
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -10,8 +11,39 @@ from app.persistence import Asset, Base, SecurityEvent, Sensor, Tenant
 
 def setup_db():
     engine = create_engine("sqlite+pysqlite:///:memory:")
+
+    @event.listens_for(engine, "connect")
+    def enable_sqlite_foreign_keys(dbapi_connection, _connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
     Base.metadata.create_all(engine)
     return engine
+
+
+def seed_tenant(session, name):
+    tenant = Tenant(id=uuid4(), name=name)
+    sensor = Sensor(id=uuid4(), tenant_id=tenant.id, label=f"{name} sensor")
+    asset = Asset(tenant_id=tenant.id, asset_ref="router-01", label="Router")
+    session.add_all([tenant, sensor, asset])
+    session.flush()
+    return tenant, sensor
+
+
+def make_event(tenant, sensor, external_id=None):
+    now = datetime.now(timezone.utc)
+    return SecurityEvent(
+        tenant_id=tenant.id,
+        sensor_id=sensor.id,
+        asset_ref="router-01",
+        external_event_id=external_id or uuid4(),
+        event_family="arp_identity_change",
+        observed_at=now,
+        received_at=now,
+        change_observed=True,
+        trusted_baseline_available=True,
+    )
 
 
 def test_schema_creates_all_tenant_scoped_tables():
@@ -24,42 +56,40 @@ def test_schema_creates_all_tenant_scoped_tables():
 
 def test_event_retry_is_unique_within_tenant():
     engine = setup_db()
-    now = datetime.now(timezone.utc)
-    tenant_id, sensor_id = uuid4(), uuid4()
-    event_id = uuid4()
     with Session(engine) as session:
-        session.add(Tenant(id=tenant_id, name="Tenant A"))
-        session.flush()
-        session.add(Sensor(id=sensor_id, tenant_id=tenant_id, label="Sensor A"))
-        session.add(Asset(tenant_id=tenant_id, asset_ref="router-01", label="Router"))
-        session.flush()
-        event = SecurityEvent(
-            tenant_id=tenant_id,
-            sensor_id=sensor_id,
-            asset_ref="router-01",
-            external_event_id=event_id,
-            event_family="arp_identity_change",
-            observed_at=now,
-            received_at=now,
-            change_observed=True,
-            trusted_baseline_available=True,
-        )
-        session.add(event)
+        tenant, sensor = seed_tenant(session, "Tenant A")
+        event_id = uuid4()
+        session.add(make_event(tenant, sensor, event_id))
         session.commit()
-        session.add(SecurityEvent(
-            tenant_id=tenant_id,
-            sensor_id=sensor_id,
-            asset_ref="router-01",
-            external_event_id=event_id,
-            event_family="arp_identity_change",
-            observed_at=now,
-            received_at=now,
-            change_observed=True,
-            trusted_baseline_available=True,
-        ))
-        try:
+        session.add(make_event(tenant, sensor, event_id))
+        with pytest.raises(IntegrityError):
             session.commit()
-            assert False, "duplicate event should be rejected"
-        except IntegrityError:
-            session.rollback()
+        session.rollback()
+    engine.dispose()
+
+
+def test_event_cannot_reference_sensor_from_another_tenant():
+    engine = setup_db()
+    with Session(engine) as session:
+        tenant_a, sensor_a = seed_tenant(session, "Tenant A")
+        tenant_b, _sensor_b = seed_tenant(session, "Tenant B")
+        invalid_event = make_event(tenant_b, sensor_a)
+        session.add(invalid_event)
+        with pytest.raises(IntegrityError):
+            session.commit()
+        session.rollback()
+    engine.dispose()
+
+
+def test_event_cannot_reference_asset_from_another_tenant():
+    engine = setup_db()
+    with Session(engine) as session:
+        tenant_a, sensor_a = seed_tenant(session, "Tenant A")
+        tenant_b, _sensor_b = seed_tenant(session, "Tenant B")
+        invalid_event = make_event(tenant_a, sensor_a)
+        invalid_event.asset_ref = "asset-that-does-not-exist-in-tenant-a"
+        session.add(invalid_event)
+        with pytest.raises(IntegrityError):
+            session.commit()
+        session.rollback()
     engine.dispose()
