@@ -150,13 +150,17 @@ Only SHA-256 digests of state and nonce are persisted. State consumption uses a
 conditional database update so a consumed or expired transaction is rejected;
 the caller must commit the transaction to make consumption durable.
 
-The PKCE verifier is returned to the trusted backend integration and is not
-stored by this table. The future OIDC adapter must retain it in a protected,
-short-lived server-side transaction store and supply it only during the token
-exchange. The stored challenge must be compared with the vetted OIDC client's
-transaction context. The application still does not exchange authorization
-codes, validate ID-token signatures/claims, contact discovery/JWKS endpoints,
-or expose login/callback routes.
+The PKCE verifier is encrypted at rest in the short-lived transaction row.
+`backend/app/oidc_pre_auth.py` now provides a narrow adapter: its start result
+contains state, nonce, S256 challenge, and a browser-binding token, but never
+the verifier. The HTTP handler must place the binding token only in the
+HttpOnly cookie helper; it must not serialize that token or verifier into a
+browser-readable response. Callback consumption requires the same binding
+cookie and returns the verifier only to trusted server-side code. The caller
+owns commit/rollback so the one-time consumption becomes durable atomically.
+This adapter still does not exchange authorization codes, validate ID-token
+signatures/claims, contact discovery/JWKS endpoints, or expose login/callback
+routes.
 
 The new tests cover S256 challenge generation, one-time state consumption,
 nonce comparison, expiry, unknown tenants, and invalid transaction lifetimes.
@@ -276,3 +280,15 @@ the backend process. Losing or rotating this key makes outstanding encrypted
 transactions unreadable; expire outstanding login transactions before planned
 rotation. The example environment file documents the variable but contains
 no real key.
+
+
+## Server-side pre-authentication adapter
+
+`backend/app/oidc_pre_auth.py` coordinates transaction creation and one-time
+callback consumption. Its start result deliberately omits the PKCE verifier;
+the browser-binding value is intended only for the HttpOnly cookie helper.
+The callback adapter fails closed when the cookie is absent or incorrect and
+returns the verifier only to the trusted route/service layer. It leaves SQL
+transaction ownership with the caller. Unit tests cover verifier non-exposure,
+missing/wrong binding, expiry, replay, and wrong encryption key. No HTTP routes
+or token exchange are enabled by this adapter.
