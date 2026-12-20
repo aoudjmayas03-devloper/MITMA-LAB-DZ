@@ -28,6 +28,19 @@ are documented and reviewed:
 
 A dataset that fails any gate remains excluded from model training.
 
+## Versioned feature contract
+
+The module `backend/app/ai_dataset_contract.py` defines schema version `1.0` for future governed records. It requires pseudonymous sample, environment, and time-window references; a scenario; an evidence-backed label; an authorization-record reference; and an independent-review flag.
+
+The feature allowlist is intentionally narrow:
+
+- normalized deviation score (0 to 1)
+- corroborating signal count (0 to 100)
+- repeated-observation count (0 to 10,000)
+- baseline sample count (0 to 1,000,000)
+
+Unknown fields are rejected. Payloads, credentials, tokens, private keys, and message contents are not part of this contract. The validator checks record shape, bounds, required provenance references, non-empty datasets, and unique sample IDs. It cannot verify permission documents or approve a dataset; those remain human governance responsibilities.
+
 ## Minimum dataset card
 
 For every admitted dataset, record:
