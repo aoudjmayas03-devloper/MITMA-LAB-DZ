@@ -97,3 +97,5 @@ Project documentation will progressively be available in Arabic, French, and Eng
 - **OIDC provider configuration validation:** strict HTTPS issuer/callback checks and exact post-login redirect allowlisting. This is configuration validation, not token validation.
 
 - **OIDC post-verification claim checks:** issuer, subject, audience/authorized-party, time claims, and nonce checks that run only after a vetted relying-party library verifies the token signature. No token parsing or signature verification is implemented by this helper.
+
+- **Authlib OIDC client registration:** a configured relying-party client can be constructed from trusted deployment settings. This does not enable login routes or browser sessions; see the OIDC integration plan for the required server-side transaction/session adapter.
