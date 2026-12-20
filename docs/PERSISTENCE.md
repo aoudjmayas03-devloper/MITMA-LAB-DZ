@@ -2,9 +2,12 @@
 
 ## Status
 
-SQLAlchemy model definitions and SQLite-backed schema tests are present.
-No database URL is configured by the application, no migration has been
-applied, and no live event ingestion endpoint is enabled.
+SQLAlchemy model definitions, an initial Alembic revision, and SQLite-backed
+schema tests are present. The tests explicitly enable SQLite foreign-key
+enforcement and cover duplicate event IDs plus cross-tenant sensor and asset
+references. CI execution and PostgreSQL integration remain to be verified.
+No production database is configured and no live event ingestion endpoint
+is enabled.
 
 ## Tables
 
@@ -38,8 +41,8 @@ procedures. A checksum alone does not prove evidence authenticity.
 ## Before production
 
 1. Configure PostgreSQL through a protected deployment secret.
-2. Add reviewed Alembic migrations and backup/restore procedures.
-3. Enable database foreign-key enforcement and tenant-scoped query tests.
+2. Review and validate Alembic migrations; establish backup/restore procedures.
+3. Test PostgreSQL constraints and tenant-scoped query authorization.
 4. Add transaction-safe idempotent ingestion after authentication is complete.
 5. Test concurrent duplicate submissions and cross-tenant access.
 6. Never run schema creation automatically at application startup.
