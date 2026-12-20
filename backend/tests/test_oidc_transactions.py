@@ -48,6 +48,9 @@ def test_begin_oidc_transaction_creates_random_state_nonce_and_s256_pkce():
         assert first.nonce != second.nonce
         assert first.pkce_verifier != second.pkce_verifier
         assert first.browser_binding_token != second.browser_binding_token
+        rendered = repr(first)
+        for secret in (first.state, first.nonce, first.pkce_verifier, first.browser_binding_token):
+            assert secret not in rendered
         expected = base64.urlsafe_b64encode(
             hashlib.sha256(first.pkce_verifier.encode("ascii")).digest()
         ).rstrip(b"=").decode("ascii")
@@ -72,6 +75,9 @@ def test_oidc_state_is_one_time_and_nonce_is_verified_by_hash():
         assert consumed.pkce_challenge == started.pkce_challenge
         assert consumed.pkce_verifier == started.pkce_verifier
         assert consumed.nonce == started.nonce
+        rendered = repr(consumed)
+        assert consumed.nonce not in rendered
+        assert consumed.pkce_verifier not in rendered
         assert validate_oidc_nonce(
             expected_hash=consumed.nonce_hash, presented_nonce=started.nonce,
         )
