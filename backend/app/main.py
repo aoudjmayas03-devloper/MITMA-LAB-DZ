@@ -4,10 +4,10 @@ from dataclasses import asdict
 from fastapi import FastAPI
 
 from .ai_engine import AIAnalysisResult, SyntheticTelemetryWindow, analyze_synthetic_window
-from .ai_evaluation import evaluate_synthetic_dataset
+from .ai_evaluation import evaluate_synthetic_dataset, evaluate_synthetic_dataset_by_scenario
 from .ai_synthetic_dataset import build_synthetic_dataset
 from .detection import analyze_synthetic_indicator
-from .schemas import Finding, SyntheticEvaluationReport, SyntheticIndicator
+from .schemas import Finding, ScenarioEvaluationReport, SyntheticEvaluationReport, SyntheticIndicator
 
 app = FastAPI(
     title="MITMA LAB DZ",
@@ -15,7 +15,7 @@ app = FastAPI(
         "Defensive network-security research API. "
         "Analysis endpoints accept synthetic indicators only."
     ),
-    version="0.2.0",
+    version="0.3.0",
 )
 
 
@@ -51,14 +51,19 @@ def analyze_synthetic_telemetry(event: SyntheticTelemetryWindow) -> AIAnalysisRe
 )
 def synthetic_evaluation_report() -> SyntheticEvaluationReport:
     """Return reproducible evaluation metrics for built-in synthetic fixtures."""
+    samples = build_synthetic_dataset(benign_count=50, anomalous_count=50)
     report = asdict(
-        evaluate_synthetic_dataset(
-            build_synthetic_dataset(benign_count=50, anomalous_count=50),
-            review_threshold=0.35,
-        )
+        evaluate_synthetic_dataset(samples, review_threshold=0.35)
     )
+    by_scenario = [
+        ScenarioEvaluationReport(scenario=scenario, **asdict(metrics))
+        for scenario, metrics in evaluate_synthetic_dataset_by_scenario(
+            samples, review_threshold=0.35
+        ).items()
+    ]
     return SyntheticEvaluationReport(
         dataset="synthetic_only",
         review_threshold=0.35,
+        by_scenario=by_scenario,
         **report,
     )
