@@ -116,6 +116,7 @@ def consume_oidc_transaction(
             AdminAuthTransaction.expires_at > current,
         )
         .values(consumed_at=current)
+        .execution_options(synchronize_session=False)
     )
     if result.rowcount != 1:
         return None
