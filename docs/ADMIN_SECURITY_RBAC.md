@@ -67,3 +67,10 @@ The lower-level lifecycle functions remain internal service primitives and
 must not be exposed directly as HTTP handlers. Any future route must resolve
 the principal through the verified identity integration and call the guarded
 service only.
+
+## Audit history access
+
+The `admin_audit` query service requires `audit.read`, limits page size to
+100 entries, applies tenant filtering in the database query, and orders results
+deterministically. It returns a deliberately narrow metadata projection rather
+than arbitrary event payloads or the unrestricted JSON metadata column.
