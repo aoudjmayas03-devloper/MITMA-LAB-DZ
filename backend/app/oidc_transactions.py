@@ -1,0 +1,138 @@
+"""One-time OIDC authorization transaction primitives.
+
+This module does not perform network requests, token exchange, JWT validation,
+or login routing. A vetted OIDC client must retain the PKCE verifier in its
+protected server-side transaction store and validate the ID token.
+"""
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+import base64
+import hashlib
+import secrets
+from hmac import compare_digest
+from uuid import UUID, uuid4
+
+from sqlalchemy import select, update
+from sqlalchemy.orm import Session
+
+from .persistence import AdminAuthTransaction, Tenant
+
+
+@dataclass(frozen=True)
+class OIDCTransactionStart:
+    transaction_id: UUID
+    state: str
+    nonce: str
+    pkce_verifier: str
+    pkce_challenge: str
+
+
+@dataclass(frozen=True)
+class ConsumedOIDCTransaction:
+    tenant_id: UUID
+    nonce_hash: bytes
+    pkce_challenge: str
+
+
+def _utc(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
+def _digest(value: str) -> bytes:
+    if not isinstance(value, str) or not value or len(value) > 512:
+        raise ValueError("Invalid OIDC transaction value.")
+    return hashlib.sha256(value.encode("utf-8")).digest()
+
+
+def _pkce_challenge(verifier: str) -> str:
+    digest = hashlib.sha256(verifier.encode("ascii")).digest()
+    return base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
+
+
+def begin_oidc_transaction(
+    session: Session,
+    *,
+    tenant_id: UUID,
+    now: datetime | None = None,
+    lifetime: timedelta = timedelta(minutes=5),
+) -> OIDCTransactionStart:
+    """Create state/nonce and an S256 challenge for one short-lived login."""
+    if lifetime <= timedelta(0) or lifetime > timedelta(minutes=10):
+        raise ValueError("OIDC transaction lifetime must be between 0 and 10 minutes.")
+    if session.get(Tenant, tenant_id) is None:
+        raise ValueError("Unknown tenant.")
+    current = _utc(now or datetime.now(timezone.utc))
+    state = secrets.token_urlsafe(32)
+    nonce = secrets.token_urlsafe(32)
+    verifier = secrets.token_urlsafe(48)
+    challenge = _pkce_challenge(verifier)
+    record = AdminAuthTransaction(
+        id=uuid4(),
+        tenant_id=tenant_id,
+        state_hash=_digest(state),
+        nonce_hash=_digest(nonce),
+        pkce_challenge=challenge,
+        created_at=current,
+        expires_at=current + lifetime,
+        consumed_at=None,
+    )
+    session.add(record)
+    session.flush()
+    return OIDCTransactionStart(
+        transaction_id=record.id,
+        state=state,
+        nonce=nonce,
+        pkce_verifier=verifier,
+        pkce_challenge=challenge,
+    )
+
+
+def consume_oidc_transaction(
+    session: Session,
+    *,
+    state: str,
+    now: datetime | None = None,
+) -> ConsumedOIDCTransaction | None:
+    """Atomically consume valid state once; caller must commit its transaction."""
+    try:
+        state_hash = _digest(state)
+    except ValueError:
+        return None
+    current = _utc(now or datetime.now(timezone.utc))
+    record = session.scalar(
+        select(AdminAuthTransaction).where(
+            AdminAuthTransaction.state_hash == state_hash
+        )
+    )
+    if record is None:
+        return None
+    result = session.execute(
+        update(AdminAuthTransaction)
+        .where(
+            AdminAuthTransaction.id == record.id,
+            AdminAuthTransaction.consumed_at.is_(None),
+            AdminAuthTransaction.expires_at > current,
+        )
+        .values(consumed_at=current)
+    )
+    if result.rowcount != 1:
+        return None
+    session.flush()
+    return ConsumedOIDCTransaction(
+        tenant_id=record.tenant_id,
+        nonce_hash=record.nonce_hash,
+        pkce_challenge=record.pkce_challenge,
+    )
+
+
+def validate_oidc_nonce(*, expected_hash: bytes, presented_nonce: str) -> bool:
+    """Compare the ID-token nonce to the hash retained in the consumed transaction."""
+    try:
+        candidate = _digest(presented_nonce)
+    except ValueError:
+        return False
+    if not isinstance(expected_hash, bytes) or len(expected_hash) != 32:
+        return False
+    return compare_digest(expected_hash, candidate)
