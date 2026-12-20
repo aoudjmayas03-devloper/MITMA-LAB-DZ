@@ -100,7 +100,8 @@ def test_expired_or_unknown_oidc_state_is_rejected():
             now=now + timedelta(minutes=1),
         ) is None
         assert consume_oidc_transaction(
-            session, state="unknown-state", pkce_encryption_key=TEST_PKCE_KEY,
+            session, state="unknown-state", browser_binding_token=started.browser_binding_token,
+            pkce_encryption_key=TEST_PKCE_KEY,
             now=now,
         ) is None
     engine.dispose()
@@ -150,7 +151,8 @@ def test_pkce_verifier_is_encrypted_at_rest_and_wrong_key_fails_closed():
         assert stored.pkce_verifier_ciphertext != started.pkce_verifier.encode("ascii")
         assert started.pkce_verifier.encode("ascii") not in stored.pkce_verifier_ciphertext
         assert consume_oidc_transaction(
-            session, state=started.state, pkce_encryption_key=wrong_key, now=now,
+            session, state=started.state, browser_binding_token=started.browser_binding_token,
+            pkce_encryption_key=wrong_key, now=now,
         ) is None
         consumed = consume_oidc_transaction(
             session, state=started.state, browser_binding_token=started.browser_binding_token,
