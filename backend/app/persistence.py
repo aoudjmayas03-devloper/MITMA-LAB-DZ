@@ -1,0 +1,105 @@
+"""Tenant-scoped SQLAlchemy models for defensive event storage.
+
+These models define a schema only. They do not create a database connection,
+authenticate users, or expose a live ingestion endpoint.
+"""
+from datetime import datetime
+from uuid import uuid4
+
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    JSON,
+    String,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.types import Uuid
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Tenant(Base):
+    __tablename__ = "tenants"
+
+    id: Mapped[object] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    name: Mapped[str] = mapped_column(String(120), nullable=False, unique=True)
+
+
+class Sensor(Base):
+    __tablename__ = "sensors"
+    __table_args__ = (UniqueConstraint("tenant_id", "id", name="uq_sensor_tenant_id"),)
+
+    id: Mapped[object] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[object] = mapped_column(Uuid(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    label: Mapped[str] = mapped_column(String(120), nullable=False)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
+class Asset(Base):
+    __tablename__ = "assets"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "asset_ref", name="uq_asset_tenant_ref"),
+        UniqueConstraint("tenant_id", "id", name="uq_asset_tenant_id"),
+    )
+
+    id: Mapped[object] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[object] = mapped_column(Uuid(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    asset_ref: Mapped[str] = mapped_column(String(64), nullable=False)
+    label: Mapped[str] = mapped_column(String(120), nullable=False)
+
+
+class SecurityEvent(Base):
+    __tablename__ = "security_events"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "external_event_id", name="uq_event_tenant_external_id"),
+        ForeignKeyConstraint(
+            ["tenant_id", "sensor_id"],
+            ["sensors.tenant_id", "sensors.id"],
+            name="fk_event_sensor_same_tenant",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "asset_ref"],
+            ["assets.tenant_id", "assets.asset_ref"],
+            name="fk_event_asset_same_tenant",
+        ),
+        Index("ix_event_tenant_observed", "tenant_id", "observed_at"),
+    )
+
+    id: Mapped[object] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[object] = mapped_column(Uuid(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    sensor_id: Mapped[object] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    asset_ref: Mapped[str] = mapped_column(String(64), nullable=False)
+    external_event_id: Mapped[object] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    event_family: Mapped[str] = mapped_column(String(48), nullable=False)
+    observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    change_observed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    trusted_baseline_available: Mapped[bool] = mapped_column(Boolean, nullable=False)
+
+
+class AuditRecord(Base):
+    __tablename__ = "audit_records"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "sensor_id"],
+            ["sensors.tenant_id", "sensors.id"],
+            name="fk_audit_sensor_same_tenant",
+        ),
+        Index("ix_audit_tenant_created", "tenant_id", "created_at"),
+    )
+
+    id: Mapped[object] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[object] = mapped_column(Uuid(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    sensor_id: Mapped[object | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    actor_type: Mapped[str] = mapped_column(String(24), nullable=False)
+    action: Mapped[str] = mapped_column(String(64), nullable=False)
+    target_ref: Mapped[str] = mapped_column(String(96), nullable=False)
+    outcome: Mapped[str] = mapped_column(String(24), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    metadata_safe: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
