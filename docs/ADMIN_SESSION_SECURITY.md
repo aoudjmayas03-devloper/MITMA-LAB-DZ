@@ -115,3 +115,13 @@ also revokes all of that account's active sessions in the same transaction. The
 service does not
 issue cookies or authenticate a user; issuance must follow a trusted
 authentication boundary.
+
+
+## CSRF primitive milestone
+
+The repository now includes tested helpers to generate high-entropy synchronizer
+tokens, compare tokens safely, and validate exact trusted origins. They are
+not wired into HTTP middleware and no CSRF token is persisted yet. The future
+route integration must bind each token to its exact server-side session and
+reject state-changing requests that fail token or Origin validation. See
+[CSRF Protection](CSRF_PROTECTION.md) for the integration contract.
