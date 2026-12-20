@@ -1,0 +1,49 @@
+import pytest
+
+from app.ai_evaluation import evaluate_synthetic_dataset
+from app.ai_synthetic_dataset import build_synthetic_dataset
+
+
+def test_synthetic_dataset_is_reproducible_and_balanced():
+    first = build_synthetic_dataset(benign_count=20, anomalous_count=20, seed=17)
+    second = build_synthetic_dataset(benign_count=20, anomalous_count=20, seed=17)
+
+    assert [row.sample_id for row in first] == [row.sample_id for row in second]
+    assert sum(row.expected_anomaly for row in first) == 20
+    assert len(first) == 40
+
+
+def test_evaluation_reports_confusion_matrix_and_bounded_metrics():
+    samples = build_synthetic_dataset(benign_count=50, anomalous_count=50)
+    result = evaluate_synthetic_dataset(samples)
+
+    assert result.sample_count == 100
+    assert (
+        result.true_positive
+        + result.false_positive
+        + result.true_negative
+        + result.false_negative
+    ) == 100
+    for metric in (
+        result.accuracy,
+        result.precision,
+        result.recall,
+        result.specificity,
+        result.f1_score,
+    ):
+        assert 0.0 <= metric <= 1.0
+
+
+def test_evaluation_rejects_empty_data_and_invalid_threshold():
+    with pytest.raises(ValueError, match="at least one"):
+        evaluate_synthetic_dataset([])
+
+    samples = build_synthetic_dataset(benign_count=1, anomalous_count=1)
+    with pytest.raises(ValueError, match="review_threshold"):
+        evaluate_synthetic_dataset(samples, review_threshold=1.1)
+
+
+def test_evaluation_is_deterministic():
+    samples = build_synthetic_dataset(benign_count=30, anomalous_count=30, seed=9)
+
+    assert evaluate_synthetic_dataset(samples) == evaluate_synthetic_dataset(samples)
