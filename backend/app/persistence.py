@@ -12,7 +12,9 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     Index,
+    Integer,
     JSON,
+    LargeBinary,
     String,
     UniqueConstraint,
 )
@@ -103,3 +105,28 @@ class AuditRecord(Base):
     outcome: Mapped[str] = mapped_column(String(24), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     metadata_safe: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+
+
+class SensorCredential(Base):
+    """Stores only a salted verifier, never the presented sensor secret."""
+    __tablename__ = "sensor_credentials"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "sensor_id"],
+            ["sensors.tenant_id", "sensors.id"],
+            name="fk_credential_sensor_same_tenant",
+        ),
+        Index("ix_credential_tenant_sensor_active", "tenant_id", "sensor_id", "active"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
+    sensor_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    label: Mapped[str] = mapped_column(String(120), nullable=False)
+    secret_salt: Mapped[bytes] = mapped_column(LargeBinary(16), nullable=False)
+    secret_hash: Mapped[bytes] = mapped_column(LargeBinary(32), nullable=False)
+    hash_iterations: Mapped[int] = mapped_column(Integer, nullable=False)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
