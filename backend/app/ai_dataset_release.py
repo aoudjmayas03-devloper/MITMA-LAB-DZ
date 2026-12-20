@@ -6,6 +6,7 @@ required governance and evaluation evidence has been supplied.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 import re
 
 from .ai_dataset_quality import DatasetQualityReport
@@ -43,6 +44,25 @@ def assess_model_release(
         blockers.append("train, validation, and holdout partitions must all be non-empty")
     if holdout_evaluation.sample_count != len(split.holdout):
         blockers.append("holdout evaluation count does not match the holdout partition")
+
+    confusion_total = (
+        holdout_evaluation.true_positive
+        + holdout_evaluation.false_positive
+        + holdout_evaluation.true_negative
+        + holdout_evaluation.false_negative
+    )
+    if confusion_total != holdout_evaluation.sample_count:
+        blockers.append("holdout confusion-matrix counts do not reconcile")
+
+    metric_values = (
+        holdout_evaluation.accuracy,
+        holdout_evaluation.precision,
+        holdout_evaluation.recall,
+        holdout_evaluation.specificity,
+        holdout_evaluation.f1_score,
+    )
+    if any(not math.isfinite(value) or not 0.0 <= value <= 1.0 for value in metric_values):
+        blockers.append("holdout metrics must be finite values between 0 and 1")
     if holdout_evaluation.true_positive + holdout_evaluation.false_negative == 0:
         blockers.append("holdout has no confirmed incident examples")
     if holdout_evaluation.true_negative + holdout_evaluation.false_positive == 0:
