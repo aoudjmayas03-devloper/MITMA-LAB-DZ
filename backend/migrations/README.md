@@ -50,3 +50,5 @@ and prevents `upgrade head` from running.
 
 
 - `0007_admin_session_csrf.py` — adds a nullable SHA-256 digest for a synchronizer token bound to each administrator session. Existing sessions without a digest fail closed for CSRF validation.
+
+- `0008_admin_oidc_transactions.py` — creates short-lived, one-time OIDC transaction records with state/nonce digests and a PKCE S256 challenge.
