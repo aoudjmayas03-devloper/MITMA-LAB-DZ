@@ -4,6 +4,7 @@ from app.oidc_config import (
     OIDCProviderConfig,
     is_allowed_post_login_redirect,
     validate_oidc_provider_config,
+    require_exact_discovery_issuer,
 )
 
 
@@ -75,3 +76,21 @@ def test_post_login_redirect_requires_exact_allowlist_match():
         "https://admin.example.test/dashboard?next=https://evil.invalid",
         allowed_redirects=allowed,
     )
+
+
+
+def test_discovery_issuer_must_match_trusted_configuration_exactly():
+    trusted = "https://identity.example.test/realms/security"
+    require_exact_discovery_issuer(
+        configured_issuer=trusted, discovered_issuer=trusted,
+    )
+    with pytest.raises(ValueError):
+        require_exact_discovery_issuer(
+            configured_issuer=trusted,
+            discovered_issuer="https://identity.example.test.attacker.invalid/realms/security",
+        )
+    with pytest.raises(ValueError):
+        require_exact_discovery_issuer(
+            configured_issuer=trusted,
+            discovered_issuer="https://identity.example.test/realms/other",
+        )
