@@ -53,3 +53,17 @@ trusted authentication middleware after full OIDC token validation. It does
 not validate tokens itself. Before calling it, the integration must validate
 signature against trusted issuer keys, exact issuer, audience, expiry, and
 nonce/state as appropriate. Unknown subjects are not auto-provisioned.
+
+## Permission-checked operations and audit attribution
+
+Internal sensor lifecycle operations now accept an optional administrator ID
+for audit attribution. The `admin_operations` service is the guarded entry
+point: it checks `sensors.manage` before invoking a lifecycle change and
+passes the trusted principal's administrator ID into the audit record.
+Read-only and inactive administrators are denied before mutation. The caller
+still owns transaction commit/rollback.
+
+The lower-level lifecycle functions remain internal service primitives and
+must not be exposed directly as HTTP handlers. Any future route must resolve
+the principal through the verified identity integration and call the guarded
+service only.
