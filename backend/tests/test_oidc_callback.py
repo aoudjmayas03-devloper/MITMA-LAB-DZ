@@ -37,6 +37,12 @@ class FakeAuthlibClient:
     def __init__(self, *, issuer=None, algorithms=None, claims=None):
         self.metadata = {
             "issuer": issuer or config().issuer,
+            "authorization_endpoint": "https://identity.example.test/authorize",
+            "token_endpoint": "https://identity.example.test/token",
+            "jwks_uri": "https://identity.example.test/jwks",
+            "response_types_supported": ["code"],
+            "grant_types_supported": ["authorization_code"],
+            "code_challenge_methods_supported": ["S256"],
             "id_token_signing_alg_values_supported": (
                 algorithms if algorithms is not None else ["RS256"]
             ),
@@ -106,6 +112,26 @@ async def test_rejects_discovery_issuer_mismatch_before_code_exchange():
             now=NOW,
         )
     assert client.fetch_args is None
+
+
+@pytest.mark.asyncio
+async def test_rejects_insecure_discovery_token_and_jwks_endpoints():
+    for field, value in (
+        ("token_endpoint", "http://identity.example.test/token"),
+        ("jwks_uri", "https://user:pass@identity.example.test/jwks"),
+        ("authorization_endpoint", "https://identity.example.test/authorize#fragment"),
+    ):
+        client = FakeAuthlibClient(claims=valid_claims())
+        client.metadata[field] = value
+        with pytest.raises(ValueError, match="HTTPS URL"):
+            await exchange_and_verify_oidc_callback(
+                client,
+                callback_context(),
+                authorization_code="synthetic-authorization-code",
+                config=config(),
+                now=NOW,
+            )
+        assert client.fetch_args is None
 
 
 @pytest.mark.asyncio
