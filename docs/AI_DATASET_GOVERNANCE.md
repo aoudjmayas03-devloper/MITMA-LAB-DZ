@@ -58,7 +58,7 @@ For every admitted dataset, record:
 | Known limitations | Sampling bias, blind spots, and unrepresented cases |
 | Reviewer | Independent review and approval record |
 
-## Leakage-resistant evaluation
+## Dataset quality audit\n\n`backend/app/ai_dataset_quality.py` provides read-only quality diagnostics: sample counts by label and scenario, unreviewed and uncertain counts, conflicting labels attached to the same evidence reference, and confirmed-class imbalance. It emits warnings rather than silently deleting or relabelling observations. A report with no warnings means only that these basic checks passed; it is not authorization, scientific validation, or permission to train.\n\n## Leakage-resistant evaluation
 
 - Split by environment, asset group, and time window where applicable; do not
   randomly split near-duplicate observations from the same event across train
