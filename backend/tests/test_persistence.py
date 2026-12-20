@@ -22,10 +22,10 @@ def setup_db():
     return engine
 
 
-def seed_tenant(session, name):
+def seed_tenant(session, name, asset_ref="router-01"):
     tenant = Tenant(id=uuid4(), name=name)
     sensor = Sensor(id=uuid4(), tenant_id=tenant.id, label=f"{name} sensor")
-    asset = Asset(tenant_id=tenant.id, asset_ref="router-01", label="Router")
+    asset = Asset(tenant_id=tenant.id, asset_ref=asset_ref, label="Router")
     session.add_all([tenant, sensor, asset])
     session.flush()
     return tenant, sensor
@@ -85,9 +85,9 @@ def test_event_cannot_reference_asset_from_another_tenant():
     engine = setup_db()
     with Session(engine) as session:
         tenant_a, sensor_a = seed_tenant(session, "Tenant A")
-        tenant_b, _sensor_b = seed_tenant(session, "Tenant B")
+        tenant_b, _sensor_b = seed_tenant(session, "Tenant B", asset_ref="server-b")
         invalid_event = make_event(tenant_a, sensor_a)
-        invalid_event.asset_ref = "asset-that-does-not-exist-in-tenant-a"
+        invalid_event.asset_ref = "server-b"
         session.add(invalid_event)
         with pytest.raises(IntegrityError):
             session.commit()
