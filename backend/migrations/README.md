@@ -47,3 +47,6 @@ The active linear chain is:
 Keep exactly one root revision and one head unless a deliberate Alembic merge
 revision is added. A duplicate initial schema revision creates multiple heads
 and prevents `upgrade head` from running.
+
+
+- `0007_admin_session_csrf.py` — adds a nullable SHA-256 digest for a synchronizer token bound to each administrator session. Existing sessions without a digest fail closed for CSRF validation.
