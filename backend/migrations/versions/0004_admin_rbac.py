@@ -47,17 +47,18 @@ def upgrade() -> None:
         "audit_records",
         sa.Column("admin_user_id", sa.Uuid(as_uuid=True), nullable=True),
     )
-    op.create_foreign_key(
-        "fk_audit_admin_same_tenant",
-        "audit_records",
-        "admin_users",
-        ["tenant_id", "admin_user_id"],
-        ["tenant_id", "id"],
-    )
+    with op.batch_alter_table("audit_records") as batch_op:
+        batch_op.create_foreign_key(
+            "fk_audit_admin_same_tenant",
+            "admin_users",
+            ["tenant_id", "admin_user_id"],
+            ["tenant_id", "id"],
+        )
 
 
 def downgrade() -> None:
-    op.drop_constraint("fk_audit_admin_same_tenant", "audit_records", type_="foreignkey")
-    op.drop_column("audit_records", "admin_user_id")
+    with op.batch_alter_table("audit_records") as batch_op:
+        batch_op.drop_constraint("fk_audit_admin_same_tenant", type_="foreignkey")
+        batch_op.drop_column("admin_user_id")
     op.drop_table("admin_permission_grants")
     op.drop_table("admin_users")
