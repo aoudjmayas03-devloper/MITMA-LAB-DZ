@@ -43,6 +43,7 @@ class FakeAuthlibClient:
             "response_types_supported": ["code"],
             "grant_types_supported": ["authorization_code"],
             "code_challenge_methods_supported": ["S256"],
+            "token_endpoint_auth_methods_supported": ["client_secret_basic"],
             "id_token_signing_alg_values_supported": (
                 algorithms if algorithms is not None else ["RS256"]
             ),
@@ -124,6 +125,30 @@ async def test_rejects_insecure_discovery_token_and_jwks_endpoints():
         client = FakeAuthlibClient(claims=valid_claims())
         client.metadata[field] = value
         with pytest.raises(ValueError, match="HTTPS URL"):
+            await exchange_and_verify_oidc_callback(
+                client,
+                callback_context(),
+                authorization_code="synthetic-authorization-code",
+                config=config(),
+                now=NOW,
+            )
+        assert client.fetch_args is None
+
+
+@pytest.mark.asyncio
+async def test_rejects_discovery_without_required_code_flow_capabilities():
+    for field, value in (
+        ("response_types_supported", ["id_token"]),
+        ("code_challenge_methods_supported", ["plain"]),
+        ("token_endpoint_auth_methods_supported", ["client_secret_post"]),
+    ):
+        client = FakeAuthlibClient(claims=valid_claims())
+        client.metadata[field] = value
+        expected = "PKCE S256" if field == "code_challenge_methods_supported" else (
+            "client_secret_basic" if field == "token_endpoint_auth_methods_supported"
+            else "Authorization Code"
+        )
+        with pytest.raises(ValueError, match=expected):
             await exchange_and_verify_oidc_callback(
                 client,
                 callback_context(),
