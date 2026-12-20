@@ -26,6 +26,7 @@ class OIDCTransactionStart:
     nonce: str
     pkce_verifier: str
     pkce_challenge: str
+    browser_binding_token: str
 
 
 @dataclass(frozen=True)
@@ -80,6 +81,7 @@ def begin_oidc_transaction(
     state = secrets.token_urlsafe(32)
     nonce = secrets.token_urlsafe(32)
     verifier = secrets.token_urlsafe(48)
+    browser_binding_token = secrets.token_urlsafe(32)
     challenge = _pkce_challenge(verifier)
     record = AdminAuthTransaction(
         id=uuid4(),
@@ -88,6 +90,7 @@ def begin_oidc_transaction(
         nonce_hash=_digest(nonce),
         pkce_challenge=challenge,
         pkce_verifier_ciphertext=cipher.encrypt(verifier.encode("ascii")),
+        browser_binding_hash=_digest(browser_binding_token),
         created_at=current,
         expires_at=current + lifetime,
         consumed_at=None,
@@ -100,6 +103,7 @@ def begin_oidc_transaction(
         nonce=nonce,
         pkce_verifier=verifier,
         pkce_challenge=challenge,
+        browser_binding_token=browser_binding_token,
     )
 
 
@@ -107,10 +111,11 @@ def consume_oidc_transaction(
     session: Session,
     *,
     state: str,
+    browser_binding_token: str,
     pkce_encryption_key: bytes,
     now: datetime | None = None,
 ) -> ConsumedOIDCTransaction | None:
-    """Decrypt and atomically consume valid state once; caller must commit."""
+    """Consume state only when its original browser binding is presented."""
     cipher = _fernet(pkce_encryption_key)
     try:
         state_hash = _digest(state)
@@ -123,6 +128,14 @@ def consume_oidc_transaction(
         )
     )
     if record is None or record.pkce_verifier_ciphertext is None:
+        return None
+    try:
+        binding_hash = _digest(browser_binding_token)
+    except ValueError:
+        return None
+    if record.browser_binding_hash is None or not compare_digest(
+        record.browser_binding_hash, binding_hash
+    ):
         return None
     try:
         verifier = cipher.decrypt(record.pkce_verifier_ciphertext).decode("ascii")
