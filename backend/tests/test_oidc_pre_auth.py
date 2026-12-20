@@ -43,6 +43,10 @@ def test_public_start_context_never_contains_pkce_verifier():
         assert started.tenant_id == tenant.id
         assert started.state and started.nonce and started.pkce_challenge
         assert started.browser_binding_token
+        rendered = repr(started)
+        assert started.state not in rendered
+        assert started.nonce not in rendered
+        assert started.browser_binding_token not in rendered
     engine.dispose()
 
 
@@ -72,6 +76,9 @@ def test_callback_requires_original_binding_and_consumes_once():
         assert isinstance(consumed, OIDCLoginCallbackContext)
         assert consumed.tenant_id == tenant.id
         assert consumed.pkce_verifier
+        rendered = repr(consumed)
+        assert consumed.nonce not in rendered
+        assert consumed.pkce_verifier not in rendered
         assert consumed.nonce == started.nonce
         assert consumed.pkce_challenge == started.pkce_challenge
         assert consume_oidc_login_callback(
