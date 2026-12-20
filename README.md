@@ -79,14 +79,14 @@ pytest -q backend/tests
 3. Add event persistence, migrations, and idempotent ingestion. (Tenant-scoped SQLAlchemy models, PostgreSQL/SQLite engine factory, initial Alembic migration, and a metadata-only ingestion service with tests added; CI and PostgreSQL integration remain unverified; no public ingestion route is enabled.)
 4. Add explainable detection engines for additional threat families.
 5. Add evidence provenance, access controls, and audit trails.
-6. Add administrator identity and RBAC. (Tenant-scoped admin records, role allowlist, custom permission grants, audit linkage, deny-by-default authorization, external OIDC subject mapping after trusted token validation, guarded sensor lifecycle operations with admin-attributed audit records, tenant-scoped audit history queries, administrator activation/deactivation and allowlisted custom permission grant/revocation services with audit attribution, migrations, and tests added; token validation and admin HTTP routes remain out of scope.)
+6. Add administrator identity and RBAC. (Tenant-scoped admin records, role allowlist, custom permission grants, audit linkage, deny-by-default authorization, external OIDC subject mapping after trusted token validation, guarded sensor lifecycle operations with admin-attributed audit records, tenant-scoped audit history queries, administrator activation/deactivation and allowlisted custom permission grant/revocation services with audit attribution, hashed server-side session records with idle/absolute expiry and revocation, migrations, and tests added; OIDC token validation, cookie/CSRF middleware, and admin HTTP routes remain out of scope.)
 7. Add analyst dashboard and controlled response workflows.
 
 ## Safety and responsible use
 
 Use this project only for defensive research and systems/networks for which you have explicit authorization. The initial version deliberately excludes packet interception, credential collection, exploit execution, stealth, and automatic disruptive actions. Synthetic test data is preferred.
 
-See [Security Policy](SECURITY.md), [Architecture](docs/ARCHITECTURE.md), [Research Scope](docs/RESEARCH_SCOPE.md), [Database Configuration](docs/DATABASE_CONFIGURATION.md), [Migration Guide](backend/migrations/README.md), [Event Ingestion Design](docs/EVENT_INGESTION.md), and [Sensor Authentication Design](docs/SENSOR_AUTHENTICATION.md), [Sensor Lifecycle Design](docs/SENSOR_LIFECYCLE.md), [Administrator Security & RBAC](docs/ADMIN_SECURITY_RBAC.md), [Administrator Session Security Design](docs/ADMIN_SESSION_SECURITY.md).
+See [Security Policy](SECURITY.md), [Architecture](docs/ARCHITECTURE.md), [Research Scope](docs/RESEARCH_SCOPE.md), [Database Configuration](docs/DATABASE_CONFIGURATION.md), [Migration Guide](backend/migrations/README.md), [Event Ingestion Design](docs/EVENT_INGESTION.md), and [Sensor Authentication Design](docs/SENSOR_AUTHENTICATION.md), [Sensor Lifecycle Design](docs/SENSOR_LIFECYCLE.md), [Administrator Security & RBAC](docs/ADMIN_SECURITY_RBAC.md), [Administrator Session Security Design](docs/ADMIN_SESSION_SECURITY.md), [Session Migration Guide](backend/migrations/README.md).
 
 ## Language
 
