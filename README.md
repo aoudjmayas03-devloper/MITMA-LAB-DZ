@@ -2,7 +2,7 @@
 
 **A defensive network-security research and engineering project** focused on identifying, correlating, and helping investigate Man-in-the-Middle (MITM) risks.
 
-> **Status:** Early development scaffold. This repository does not yet provide production network monitoring, packet interception, or automatic network countermeasures.
+> **Status:** Early development scaffold with an experimental explainable anomaly-scoring prototype. This repository does not yet provide production network monitoring, packet interception, or automatic network countermeasures.
 
 ## Mission
 
@@ -50,7 +50,7 @@ Requirements: Python 3.11 or newer.
 ```bash
 python -m venv .venv
 # Windows PowerShell:
-.venv\Scripts\Activate.ps1
+.venv\\Scripts\\Activate.ps1
 # Linux/macOS:
 source .venv/bin/activate
 
@@ -70,14 +70,21 @@ pytest -q backend/tests
 ## Current API
 
 - `GET /health` — service health.
-- `POST /api/v1/analysis/preview` — evaluates a **synthetic, non-operational** indicator record using transparent demonstration rules. It does not inspect a live network or perform an attack.
+- `POST /api/v1/analysis/preview` — evaluates a synthetic, non-operational indicator record using transparent demonstration rules.
+- `POST /api/v1/ai/analyze-synthetic` — experimental explainable anomaly scoring for a bounded synthetic feature summary. Returns a score, evidence-quality confidence, reasons, and limitations. It does not inspect live network traffic.
+
+### AI engine status
+
+The first AI-oriented component is `backend/app/ai_engine.py`. Version 0.1 is a deterministic weighted anomaly scorer, **not a trained machine-learning model**. It is deliberately limited to synthetic inputs and fails closed when source authorization or baseline quality is insufficient. Its score is a review-priority signal, not an attack probability.
+
+See [AI Detection Engine — Prototype v0.1](docs/AI_DETECTION_ENGINE.md) for the formula, thresholds, validation boundaries, and next research steps.
 
 ## Development roadmap
 
 1. Establish validated schemas, tests, and safe synthetic fixtures. (In progress.)
 2. Add authenticated sensor identity and tenant isolation. (Authorization policy helper, salted credential verification, tenant-scoped credential storage, explicit asset/event-family grants, database-backed principal construction, audited lifecycle operations, migrations, and tests added; HTTP endpoints and secure provisioning remain out of scope.)
 3. Add event persistence, migrations, and idempotent ingestion. (Tenant-scoped SQLAlchemy models, PostgreSQL/SQLite engine factory, initial Alembic migration, and a metadata-only ingestion service with tests added; CI and PostgreSQL integration remain unverified; no public ingestion route is enabled.)
-4. Add explainable detection engines for additional threat families.
+4. Build explainable detection engines. (Initial synthetic anomaly-scoring baseline added; dataset validation, calibration, drift analysis, and a separately evaluated trained model remain future work.)
 5. Add evidence provenance, access controls, and audit trails.
 6. Add administrator identity and RBAC. (Tenant-scoped admin records, role allowlist, custom permission grants, audit linkage, deny-by-default authorization, external OIDC subject mapping after trusted token validation, guarded sensor lifecycle operations with admin-attributed audit records, tenant-scoped audit history queries, administrator activation/deactivation and allowlisted custom permission grant/revocation services with audit attribution, hashed server-side session records with idle/absolute expiry and revocation, migrations, and tests added; OIDC token validation, cookie/CSRF middleware, and admin HTTP routes remain out of scope; the integration contract and release gates are documented in [Administrator OIDC Integration Plan](docs/ADMIN_OIDC_INTEGRATION.md) and [CSRF Protection](docs/CSRF_PROTECTION.md).)
 7. Add analyst dashboard and controlled response workflows.
@@ -86,21 +93,17 @@ pytest -q backend/tests
 
 Use this project only for defensive research and systems/networks for which you have explicit authorization. The initial version deliberately excludes packet interception, credential collection, exploit execution, stealth, and automatic disruptive actions. Synthetic test data is preferred.
 
-See [Security Policy](SECURITY.md), [Architecture](docs/ARCHITECTURE.md), [Research Scope](docs/RESEARCH_SCOPE.md), [Database Configuration](docs/DATABASE_CONFIGURATION.md), [Migration Guide](backend/migrations/README.md), [Event Ingestion Design](docs/EVENT_INGESTION.md), and [Sensor Authentication Design](docs/SENSOR_AUTHENTICATION.md), [Sensor Lifecycle Design](docs/SENSOR_LIFECYCLE.md), [Administrator Security & RBAC](docs/ADMIN_SECURITY_RBAC.md), [Administrator Session Security Design](docs/ADMIN_SESSION_SECURITY.md), [Session Migration Guide](backend/migrations/README.md).
+See [Security Policy](SECURITY.md), [Architecture](docs/ARCHITECTURE.md), [Research Scope](docs/RESEARCH_SCOPE.md), [Database Configuration](docs/DATABASE_CONFIGURATION.md), [Migration Guide](backend/migrations/README.md), [Event Ingestion Design](docs/EVENT_INGESTION.md), [Sensor Authentication Design](docs/SENSOR_AUTHENTICATION.md), [Sensor Lifecycle Design](docs/SENSOR_LIFECYCLE.md), [Administrator Security & RBAC](docs/ADMIN_SECURITY_RBAC.md), [Administrator Session Security Design](docs/ADMIN_SESSION_SECURITY.md), and [AI Detection Engine](docs/AI_DETECTION_ENGINE.md).
 
 ## Language
 
 Project documentation will progressively be available in Arabic, French, and English.
 
 - **OIDC transaction primitives:** short-lived state/nonce digests, encrypted nonce and PKCE verifier, browser binding, one-time state consumption, and PKCE S256 support. See [OIDC integration plan](docs/ADMIN_OIDC_INTEGRATION.md).
-
 - **OIDC provider configuration validation:** strict HTTPS issuer/callback checks and exact post-login redirect allowlisting. This is configuration validation, not token validation.
-
 - **OIDC post-verification claim checks:** issuer, subject, audience/authorized-party, time claims, and nonce checks that run only after a vetted relying-party library verifies the token signature. No token parsing or signature verification is implemented by this helper.
-
 - **Authlib OIDC client registration:** a configured relying-party client can be constructed from trusted deployment settings. This does not enable login routes or browser sessions; see the OIDC integration plan for the required server-side transaction/session adapter.
 - **Server-side OIDC authorization URL adapter:** builds the authorization URL using the persisted state, nonce, and PKCE S256 challenge; validates the provider endpoint and exact security parameters without using browser session storage.
 - **OIDC callback parameter parser:** rejects duplicate/malformed callback parameters and validates an optional response issuer before the server-side state/browser-binding checks.
 - **Authlib OIDC callback verification adapter:** performs a route-free authorization-code exchange with the server-side PKCE verifier, exact discovery-issuer checks, HTTPS endpoint validation, advertised PKCE/client-auth capability checks, a strict signing-algorithm allowlist, and Authlib ID-token verification. It returns only a verified issuer/subject identity; browser routes, cookie wiring, session issuance, and CSRF middleware are not enabled.
-
 - **OIDC verified identity resolution:** post-verification claims are checked before resolving an active administrator by exact issuer/subject within the selected tenant. This adapter accepts only claims already verified by Authlib or another maintained relying-party library; it does not implement token verification or login routes.
