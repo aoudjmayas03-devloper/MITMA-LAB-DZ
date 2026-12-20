@@ -10,7 +10,7 @@ from app.admin_sessions import (
     validate_admin_session,
 )
 from app.admin_rbac import AdminPrincipal
-from app.persistence import AdminSession, AdminUser, AuditRecord, Base, Tenant
+from app.persistence import (\n    AdminPermissionGrant, AdminSession, AdminUser, AuditRecord, Base, Tenant,\n)
 
 
 def setup_db():
@@ -190,3 +190,42 @@ def test_invalid_timeout_and_inactive_admin_cannot_receive_session():
         else:
             raise AssertionError("Expected inactive administrator to be rejected")
     engine.dispose()
+
+def test_validation_reloads_role_and_custom_permissions_each_time():
+    engine = setup_db()
+    now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
+    with Session(engine) as session:
+        tenant, admin, principal = seed_admin(session)
+        issued = issue_admin_session(
+            session, authenticated_admin=principal, now=now
+        )
+
+        admin.role = "read_only"
+        grant = AdminPermissionGrant(
+            tenant_id=tenant.id,
+            admin_user_id=admin.id,
+            permission="sensors.manage",
+        )
+        session.add(grant)
+        session.flush()
+
+        refreshed = validate_admin_session(
+            session, bearer_token=issued.bearer_token,
+            now=now + timedelta(minutes=1),
+        )
+        assert refreshed.valid
+        assert refreshed.principal is not None
+        assert refreshed.principal.role == "read_only"
+        assert "sensors.manage" in refreshed.principal.custom_permissions
+
+        session.delete(grant)
+        session.flush()
+        refreshed_again = validate_admin_session(
+            session, bearer_token=issued.bearer_token,
+            now=now + timedelta(minutes=2),
+        )
+        assert refreshed_again.valid
+        assert refreshed_again.principal is not None
+        assert "sensors.manage" not in refreshed_again.principal.custom_permissions
+    engine.dispose()
+\n
