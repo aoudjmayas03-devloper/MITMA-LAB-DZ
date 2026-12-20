@@ -67,3 +67,17 @@ def test_threshold_sweep_confusion_counts_reconcile():
             row["true_positive"] + row["false_positive"]
             + row["true_negative"] + row["false_negative"]
         ) == row["sample_count"]
+
+
+
+def test_nested_evaluation_schemas_are_strict_and_linked():
+    schema = app.openapi()["components"]["schemas"]
+    report = schema["SyntheticEvaluationReport"]["properties"]
+    assert report["by_scenario"]["items"]["$ref"] == (
+        "#/components/schemas/ScenarioEvaluationReport"
+    )
+    assert report["threshold_sweep"]["items"]["$ref"] == (
+        "#/components/schemas/ThresholdEvaluationReport"
+    )
+    for name in ("ScenarioEvaluationReport", "ThresholdEvaluationReport"):
+        assert schema[name]["additionalProperties"] is False
