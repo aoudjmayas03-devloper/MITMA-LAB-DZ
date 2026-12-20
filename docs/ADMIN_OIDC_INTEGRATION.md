@@ -236,3 +236,18 @@ does not expose an HTTP route, and does not delete administrator sessions or
 audit records. Tests cover retention boundaries, batch limits, and invalid
 parameters. Production scheduling and database-specific operational monitoring
 remain deployment responsibilities.
+
+## Encrypted PKCE verifier persistence (implemented)
+
+Migration `0009_oidc_pkce_verifier` adds a nullable encrypted-verifier column
+for compatibility with transactions created before the migration. New
+transactions encrypt the verifier with Fernet before persistence. The
+encryption key is injected by the trusted backend caller and must be loaded
+from deployment secret storage; it must never be committed to the repository,
+returned to a browser, or written to logs. Consumption decrypts the verifier,
+recomputes its S256 challenge, and only then attempts the one-time conditional
+state consumption. Legacy rows without an encrypted verifier, corrupted
+ciphertext, and a wrong key fail closed. Key rotation and re-encryption of
+still-live transactions must be designed by the deployment before rotating
+the configured key. This remains a service primitive, not a browser login
+flow or a replacement for Authlib's full OIDC validation.
