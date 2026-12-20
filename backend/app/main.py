@@ -4,10 +4,10 @@ from dataclasses import asdict
 from fastapi import FastAPI
 
 from .ai_engine import AIAnalysisResult, SyntheticTelemetryWindow, analyze_synthetic_window
-from .ai_evaluation import evaluate_synthetic_dataset, evaluate_synthetic_dataset_by_scenario
+from .ai_evaluation import (\n    evaluate_synthetic_dataset,\n    evaluate_synthetic_dataset_by_scenario,\n    evaluate_threshold_sweep,\n)
 from .ai_synthetic_dataset import build_synthetic_dataset
 from .detection import analyze_synthetic_indicator
-from .schemas import Finding, ScenarioEvaluationReport, SyntheticEvaluationReport, SyntheticIndicator
+from .schemas import (\n    Finding,\n    ScenarioEvaluationReport,\n    SyntheticEvaluationReport,\n    SyntheticIndicator,\n    ThresholdEvaluationReport,\n)
 
 app = FastAPI(
     title="MITMA LAB DZ",
@@ -61,9 +61,14 @@ def synthetic_evaluation_report() -> SyntheticEvaluationReport:
             samples, review_threshold=0.35
         ).items()
     ]
+    threshold_sweep = [
+        ThresholdEvaluationReport(threshold=threshold, **asdict(metrics))
+        for threshold, metrics in evaluate_threshold_sweep(samples).items()
+    ]
     return SyntheticEvaluationReport(
         dataset="synthetic_only",
         review_threshold=0.35,
         by_scenario=by_scenario,
+        threshold_sweep=threshold_sweep,
         **report,
     )
