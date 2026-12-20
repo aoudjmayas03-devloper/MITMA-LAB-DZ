@@ -32,3 +32,22 @@ class Finding(BaseModel):
     risk_level: Literal["undetermined", "low", "moderate", "high"]
     reasons: list[str] = Field(default_factory=list)
     limitations: list[str] = Field(default_factory=list)
+
+
+class SyntheticEvaluationReport(BaseModel):
+    """Validated metrics for the built-in synthetic benchmark only."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    dataset: Literal["synthetic_only"]
+    review_threshold: float = Field(ge=0.0, le=1.0)
+    sample_count: int = Field(ge=1)
+    true_positive: int = Field(ge=0)
+    false_positive: int = Field(ge=0)
+    true_negative: int = Field(ge=0)
+    false_negative: int = Field(ge=0)
+    accuracy: float = Field(ge=0.0, le=1.0)
+    precision: float = Field(ge=0.0, le=1.0)
+    recall: float = Field(ge=0.0, le=1.0)
+    specificity: float = Field(ge=0.0, le=1.0)
+    f1_score: float = Field(ge=0.0, le=1.0)
