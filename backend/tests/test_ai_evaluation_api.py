@@ -13,6 +13,12 @@ def test_synthetic_evaluation_endpoint_returns_bounded_metrics():
     assert data["dataset"] == "synthetic_only"
     assert data["review_threshold"] == 0.35
     assert data["sample_count"] == 100
+    assert len(data["by_scenario"]) == 5
+    assert sum(item["sample_count"] for item in data["by_scenario"]) == 100
+    assert {item["scenario"] for item in data["by_scenario"]} == {
+        "arp_identity_change", "unexpected_dhcp_server", "dns_resolver_change",
+        "unknown_wifi_access_point", "certificate_validation_failure",
+    }
     assert (
         data["true_positive"]
         + data["false_positive"]
@@ -40,5 +46,12 @@ def test_evaluation_endpoint_publishes_strict_response_schema():
     assert set(model_schema["required"]) == {
         "dataset", "review_threshold", "sample_count", "true_positive",
         "false_positive", "true_negative", "false_negative", "accuracy",
-        "precision", "recall", "specificity", "f1_score",
+        "precision", "recall", "specificity", "f1_score", "by_scenario",
     }
+
+
+
+def test_per_scenario_metrics_reconcile_with_global_confusion_matrix():
+    data = client.get("/api/v1/ai/evaluation-synthetic").json()
+    for key in ("true_positive", "false_positive", "true_negative", "false_negative"):
+        assert sum(row[key] for row in data["by_scenario"]) == data[key]
