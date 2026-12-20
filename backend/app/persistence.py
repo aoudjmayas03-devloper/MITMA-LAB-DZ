@@ -237,6 +237,7 @@ class AdminAuthTransaction(Base):
     tenant_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     state_hash: Mapped[bytes] = mapped_column(LargeBinary(32), nullable=False)
     nonce_hash: Mapped[bytes] = mapped_column(LargeBinary(32), nullable=False)
+    nonce_ciphertext: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     pkce_challenge: Mapped[str] = mapped_column(String(64), nullable=False)
     pkce_verifier_ciphertext: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     browser_binding_hash: Mapped[bytes | None] = mapped_column(LargeBinary(32), nullable=True)
