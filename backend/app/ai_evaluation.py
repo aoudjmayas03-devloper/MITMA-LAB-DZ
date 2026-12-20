@@ -84,3 +84,24 @@ def evaluate_synthetic_dataset_by_scenario(
         scenario: evaluate_synthetic_dataset(group, review_threshold=review_threshold)
         for scenario, group in sorted(grouped.items())
     }
+
+
+def evaluate_threshold_sweep(
+    samples: Iterable[LabeledSyntheticSample],
+    *,
+    thresholds: tuple[float, ...] = (0.20, 0.35, 0.45, 0.55, 0.65, 0.75),
+) -> dict[float, BinaryEvaluation]:
+    """Compare review-threshold trade-offs on the same synthetic fixture set."""
+    rows = list(samples)
+    if not rows:
+        raise ValueError("at least one labelled sample is required")
+    if not thresholds:
+        raise ValueError("at least one threshold is required")
+    if any(not 0.0 <= threshold <= 1.0 for threshold in thresholds):
+        raise ValueError("all thresholds must be between 0.0 and 1.0")
+    if len(set(thresholds)) != len(thresholds):
+        raise ValueError("thresholds must be unique")
+    return {
+        threshold: evaluate_synthetic_dataset(rows, review_threshold=threshold)
+        for threshold in sorted(thresholds)
+    }
