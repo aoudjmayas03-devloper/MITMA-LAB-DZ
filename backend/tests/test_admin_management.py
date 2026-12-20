@@ -4,13 +4,14 @@ from uuid import uuid4
 from sqlalchemy import create_engine, event, select
 from sqlalchemy.orm import Session
 
+from app.admin_sessions import issue_admin_session, validate_admin_session
 from app.admin_management import (
     grant_admin_permission,
     revoke_admin_permission,
     set_admin_active,
 )
 from app.admin_rbac import AdminPrincipal
-from app.persistence import AdminPermissionGrant, AdminUser, AuditRecord, Base, Tenant
+from app.persistence import AdminPermissionGrant, AdminSession, AdminUser, AuditRecord, Base, Tenant
 
 
 def setup_db():
@@ -171,4 +172,40 @@ def test_cross_tenant_admin_cannot_be_modified():
         assert result.allowed and not result.changed
         assert foreign_admin.active is True
         assert session.scalar(select(AuditRecord)) is None
+    engine.dispose()
+
+
+
+def test_deactivation_revokes_all_existing_sessions_for_target_admin():
+    engine = setup_db()
+    now = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
+    with Session(engine) as session:
+        _tenant, actor, target, actor_principal = setup_actors(session)
+        target_principal = AdminPrincipal(
+            admin_user_id=target.id,
+            tenant_id=target.tenant_id,
+            role=target.role,
+            active=True,
+        )
+        issued = issue_admin_session(
+            session, authenticated_admin=target_principal, now=now
+        )
+        result = set_admin_active(
+            session,
+            principal=actor_principal,
+            target_admin_id=target.id,
+            active=False,
+        )
+        assert result.allowed and result.changed
+        stored = session.scalar(
+            select(AdminSession).where(AdminSession.id == issued.session_id)
+        )
+        assert stored is not None
+        assert stored.revoked_at is not None
+        validation = validate_admin_session(
+            session, bearer_token=issued.bearer_token,
+            now=now + timedelta(minutes=1),
+        )
+        assert not validation.valid
+        assert validation.reason == "invalid_session"
     engine.dispose()
