@@ -6,7 +6,7 @@ token only in the HttpOnly cookie. Callback consumption returns the verifier
 only to trusted server code. This module does not exchange codes or validate
 ID tokens, and it does not commit caller-owned SQL transactions.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from uuid import UUID
 
@@ -18,19 +18,19 @@ from .oidc_transactions import begin_oidc_transaction, consume_oidc_transaction
 @dataclass(frozen=True)
 class OIDCLoginStart:
     tenant_id: UUID
-    state: str
-    nonce: str
+    state: str = field(repr=False)
+    nonce: str = field(repr=False)
     pkce_challenge: str
-    browser_binding_token: str
+    browser_binding_token: str = field(repr=False)
 
 
 @dataclass(frozen=True)
 class OIDCLoginCallbackContext:
     tenant_id: UUID
     nonce_hash: bytes
-    nonce: str
+    nonce: str = field(repr=False)
     pkce_challenge: str
-    pkce_verifier: str
+    pkce_verifier: str = field(repr=False)
 
 
 def start_oidc_login(
