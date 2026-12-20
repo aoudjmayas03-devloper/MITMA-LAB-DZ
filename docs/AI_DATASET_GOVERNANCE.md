@@ -41,7 +41,11 @@ The feature allowlist is intentionally narrow:
 
 Unknown fields are rejected. Payloads, credentials, tokens, private keys, and message contents are not part of this contract. The validator checks record shape, bounds, required provenance references, non-empty datasets, and unique sample IDs. It cannot verify permission documents or approve a dataset; those remain human governance responsibilities.
 
-## Leakage-resistant split implementation\n\nThe module `backend/app/ai_dataset_split.py` implements a deterministic group split. Records sharing either an environment reference or a time-window reference are joined into the same connected group and cannot cross train, validation, and holdout partitions. It rejects duplicate sample IDs, invalid ratios, and datasets with fewer than three independent groups. This conservative rule can produce uneven partitions when groups are large or linked; the resulting split must be inspected and documented before evaluation. It does not infer statistical independence or replace expert review.\n\n## Minimum dataset card
+## Leakage-resistant split implementation
+
+The module `backend/app/ai_dataset_split.py` implements a deterministic group split. Records sharing either an environment reference or a time-window reference are joined into the same connected group and cannot cross train, validation, and holdout partitions. It rejects duplicate sample IDs, invalid ratios, and datasets with fewer than three independent groups. This conservative rule can produce uneven partitions when groups are large or linked; the resulting split must be inspected and documented before evaluation. It does not infer statistical independence or replace expert review.
+
+## Minimum dataset card
 
 For every admitted dataset, record:
 
@@ -58,7 +62,11 @@ For every admitted dataset, record:
 | Known limitations | Sampling bias, blind spots, and unrepresented cases |
 | Reviewer | Independent review and approval record |
 
-## Dataset quality audit\n\n`backend/app/ai_dataset_quality.py` provides read-only quality diagnostics: sample counts by label and scenario, unreviewed and uncertain counts, conflicting labels attached to the same evidence reference, and confirmed-class imbalance. It emits warnings rather than silently deleting or relabelling observations. A report with no warnings means only that these basic checks passed; it is not authorization, scientific validation, or permission to train.\n\n## Leakage-resistant evaluation
+## Dataset quality audit
+
+`backend/app/ai_dataset_quality.py` provides read-only quality diagnostics: sample counts by label and scenario, unreviewed and uncertain counts, conflicting labels attached to the same evidence reference, and confirmed-class imbalance. It emits warnings rather than silently deleting or relabelling observations. A report with no warnings means only that these basic checks passed; it is not authorization, scientific validation, or permission to train.
+
+## Leakage-resistant evaluation
 
 - Split by environment, asset group, and time window where applicable; do not
   randomly split near-duplicate observations from the same event across train
@@ -86,6 +94,21 @@ A learned model is not eligible for release until it has:
 5. Documented threshold rationale and uncertainty limitations.
 6. A safe deployment plan with analyst oversight and rollback.
 7. No autonomous disruptive response actions.
+
+## Automated model release evidence gate
+
+The module `backend/app/ai_dataset_release.py` provides a fail-closed checklist
+for future learned-model release candidates. It requires a non-synthetic dataset
+identifier, verified authorization, a clean dataset-quality audit, non-empty
+train/validation/holdout partitions, holdout metrics whose sample count matches
+the holdout partition and represents both classes, an independent approval
+reference, and a valid SHA-256 artifact digest.
+
+This gate checks evidence completeness only. It does not verify the underlying
+authorization documents, independently validate the reviewer, train or load a
+model, establish scientific validity, or authorize deployment. A passing result
+is not a production release approval; human security and research review remains
+mandatory.
 
 ## Current status
 
