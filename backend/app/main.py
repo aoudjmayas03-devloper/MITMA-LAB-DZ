@@ -25,7 +25,7 @@ app = FastAPI(
         "Defensive network-security research API. "
         "Analysis endpoints accept synthetic indicators only."
     ),
-    version="0.3.0",
+    version="0.5.0",
 )
 
 
