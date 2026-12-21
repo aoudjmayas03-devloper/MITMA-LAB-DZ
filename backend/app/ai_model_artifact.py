@@ -85,7 +85,11 @@ def load_model_artifact(json_text: str) -> LogisticModel:
     """Validate a JSON artifact and reconstruct its non-executable model data."""
     if not isinstance(json_text, str):
         raise ValueError("model artifact must be supplied as text")
-    if len(json_text.encode("utf-8")) > MAX_ARTIFACT_BYTES:
+    try:
+        encoded_text = json_text.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise ValueError("model artifact must contain valid UTF-8 text") from exc
+    if len(encoded_text) > MAX_ARTIFACT_BYTES:
         raise ValueError("model artifact exceeds the maximum size")
 
     def reject_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -165,7 +169,11 @@ def load_model_artifact_file(path: str | Path) -> LogisticModel:
     target = Path(path)
     if target.stat().st_size > MAX_ARTIFACT_BYTES + 1:
         raise ValueError("model artifact exceeds the maximum size")
-    return load_model_artifact(target.read_text(encoding="utf-8"))
+    try:
+        content = target.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        raise ValueError("model artifact file must contain valid UTF-8 text") from exc
+    return load_model_artifact(content)
 
 
 __all__ = [
