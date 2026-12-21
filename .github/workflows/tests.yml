@@ -24,6 +24,30 @@ jobs:
       - name: Build Docker image
         run: docker build --tag mitma-lab-dz:ci .
 
+      - name: Smoke test Docker container
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --detach --name mitma-lab-dz-smoke --publish 8000:8000 mitma-lab-dz:ci
+          cleanup() {
+            docker logs mitma-lab-dz-smoke || true
+            docker rm --force mitma-lab-dz-smoke >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          ready=0
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/health >/tmp/mitma-health.json; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          test "$ready" -eq 1
+          grep -q '"status":"ok"' /tmp/mitma-health.json
+          curl --fail --silent http://127.0.0.1:8000/ | grep -q 'MITMA LAB DZ'
+          curl --fail --silent http://127.0.0.1:8000/app.js | grep -q 'evaluation-synthetic'
+          curl --fail --silent http://127.0.0.1:8000/api/v1/ai/evaluation-synthetic | grep -q 'synthetic_only'
+
       - name: Upgrade migrations for append-only trigger checks
         env:
           DATABASE_URL: sqlite+pysqlite:///./ci_migrations.db
