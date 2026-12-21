@@ -94,12 +94,22 @@ def train_logistic_baseline(
     l2_penalty: float = 0.01,
 ) -> LogisticModel:
     """Fit a deterministic logistic model on train records only."""
-    if not 0.0 < learning_rate <= 1.0:
-        raise ValueError("learning_rate must be greater than 0 and at most 1")
+    if (
+        isinstance(learning_rate, bool)
+        or not isinstance(learning_rate, (int, float))
+        or not math.isfinite(learning_rate)
+        or not 0.0 < learning_rate <= 1.0
+    ):
+        raise ValueError("learning_rate must be a finite number greater than 0 and at most 1")
     if isinstance(iterations, bool) or not isinstance(iterations, int) or not 10 <= iterations <= 20_000:
         raise ValueError("iterations must be an integer between 10 and 20000")
-    if not math.isfinite(l2_penalty) or not 0.0 <= l2_penalty <= 10.0:
-        raise ValueError("l2_penalty must be finite and between 0 and 10")
+    if (
+        isinstance(l2_penalty, bool)
+        or not isinstance(l2_penalty, (int, float))
+        or not math.isfinite(l2_penalty)
+        or not 0.0 <= l2_penalty <= 10.0
+    ):
+        raise ValueError("l2_penalty must be a finite number between 0 and 10")
 
     rows, excluded = _confirmed(split.train)
     labels = [1.0 if row.label == "confirmed_incident" else 0.0 for row in rows]
