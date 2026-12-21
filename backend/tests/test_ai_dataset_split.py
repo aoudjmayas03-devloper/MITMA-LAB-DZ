@@ -59,6 +59,22 @@ def test_split_is_deterministic_and_keeps_environment_and_time_groups_together()
             window_partition[row.time_window_ref] = partition_name
 
 
+def test_partition_output_is_stable_when_input_order_changes():
+    rows = [
+        record("b", "env-a", "window-a"),
+        record("a", "env-a", "window-b"),
+        record("c", "env-c", "window-c"),
+        record("d", "env-d", "window-d"),
+        record("e", "env-e", "window-e"),
+        record("f", "env-f", "window-f"),
+    ]
+
+    forward = split_governed_dataset(rows)
+    reversed_input = split_governed_dataset(list(reversed(rows)))
+
+    assert forward == reversed_input
+
+
 def test_shared_time_window_joins_different_environments_into_one_group():
     rows = [
         record("a", "env-a", "shared-window"),
