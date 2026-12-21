@@ -51,6 +51,14 @@ class SyntheticEvaluationReport(BaseModel):
     false_positive: int = Field(ge=0)
     true_negative: int = Field(ge=0)
     false_negative: int = Field(ge=0)
+    actual_positive_count: int = Field(ge=0)
+    actual_negative_count: int = Field(ge=0)
+    predicted_positive_count: int = Field(ge=0)
+    predicted_negative_count: int = Field(ge=0)
+    precision_defined: bool
+    recall_defined: bool
+    specificity_defined: bool
+    f1_defined: bool
     accuracy: float = Field(ge=0.0, le=1.0)
     precision: float = Field(ge=0.0, le=1.0)
     recall: float = Field(ge=0.0, le=1.0)
@@ -82,6 +90,14 @@ class ScenarioEvaluationReport(BaseModel):
     false_positive: int = Field(ge=0)
     true_negative: int = Field(ge=0)
     false_negative: int = Field(ge=0)
+    actual_positive_count: int = Field(ge=0)
+    actual_negative_count: int = Field(ge=0)
+    predicted_positive_count: int = Field(ge=0)
+    predicted_negative_count: int = Field(ge=0)
+    precision_defined: bool
+    recall_defined: bool
+    specificity_defined: bool
+    f1_defined: bool
     accuracy: float = Field(ge=0.0, le=1.0)
     precision: float = Field(ge=0.0, le=1.0)
     recall: float = Field(ge=0.0, le=1.0)
@@ -100,6 +116,14 @@ class ThresholdEvaluationReport(BaseModel):
     false_positive: int = Field(ge=0)
     true_negative: int = Field(ge=0)
     false_negative: int = Field(ge=0)
+    actual_positive_count: int = Field(ge=0)
+    actual_negative_count: int = Field(ge=0)
+    predicted_positive_count: int = Field(ge=0)
+    predicted_negative_count: int = Field(ge=0)
+    precision_defined: bool
+    recall_defined: bool
+    specificity_defined: bool
+    f1_defined: bool
     accuracy: float = Field(ge=0.0, le=1.0)
     precision: float = Field(ge=0.0, le=1.0)
     recall: float = Field(ge=0.0, le=1.0)
