@@ -94,6 +94,7 @@ def train_logistic_baseline(
     l2_penalty: float = 0.01,
 ) -> LogisticModel:
     """Fit a deterministic logistic model on train records only."""
+    _validate_partition_isolation(split)
     if (
         isinstance(learning_rate, bool)
         or not isinstance(learning_rate, (int, float))
@@ -157,10 +158,31 @@ def train_logistic_baseline(
     )
 
 
-def predict_incident_score(model: LogisticModel, record: GovernedDatasetRecord) -> float:
-    """Return a score for analyst review, not a probability of an attack."""
+def _validate_model_parameters(model: LogisticModel) -> None:
+    """Reject malformed in-memory models before scoring any record."""
     if model.feature_names != FEATURE_NAMES:
         raise ValueError("model feature contract does not match this implementation")
+    expected = len(FEATURE_NAMES)
+    if any(
+        len(values) != expected
+        for values in (model.means, model.scales, model.weights)
+    ):
+        raise ValueError("model parameter dimensions do not match the feature contract")
+    numeric_values = (*model.means, *model.scales, *model.weights, model.bias)
+    if any(
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not math.isfinite(value)
+        for value in numeric_values
+    ):
+        raise ValueError("model parameters must be finite numeric values")
+    if any(scale <= 0 for scale in model.scales):
+        raise ValueError("model scales must be greater than zero")
+
+
+def predict_incident_score(model: LogisticModel, record: GovernedDatasetRecord) -> float:
+    """Return a score for analyst review, not a probability of an attack."""
+    _validate_model_parameters(model)
     vector = _transform(record, model.means, model.scales)
     score = _sigmoid(sum(w * x for w, x in zip(model.weights, vector)) + model.bias)
     return round(score, 8)
