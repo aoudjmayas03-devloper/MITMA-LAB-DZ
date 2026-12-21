@@ -19,6 +19,16 @@ def test_offline_scoring_returns_bounded_research_score():
     assert result.threshold == 0.5
     assert result.operationally_validated is False
     assert result.review_recommended is True
+    assert len(result.feature_contributions) == 4
+    assert {name for name, _ in result.feature_contributions} == {
+        "deviation_score",
+        "corroborating_signal_count",
+        "repeated_observations",
+        "baseline_sample_count",
+    }
+    assert all(isinstance(value, float) for _, value in result.feature_contributions)
+    assert isinstance(result.bias_contribution, float)
+
 
 
 def test_offline_scoring_uses_configured_review_threshold():
