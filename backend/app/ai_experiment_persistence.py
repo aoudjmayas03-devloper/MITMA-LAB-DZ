@@ -79,6 +79,48 @@ def load_verified_experiment(
     return record, envelope_report
 
 
+def compare_persisted_experiments(
+    session: Session,
+    *,
+    first_experiment_id: str,
+    second_experiment_id: str,
+):
+    """Compare two stored reports after re-verifying both database records."""
+    from .ai_experiment_registry import (
+        ExperimentRecord,
+        ExperimentRegistry,
+        compare_experiments,
+    )
+
+    first_record, _ = load_verified_experiment(
+        session, experiment_id=first_experiment_id
+    )
+    second_record, _ = load_verified_experiment(
+        session, experiment_id=second_experiment_id
+    )
+    registry = ExperimentRegistry(
+        records=(
+            ExperimentRecord(
+                experiment_id=first_record.experiment_id,
+                report_sha256=first_record.report_sha256,
+                report_json=first_record.report_json,
+                recorded_by_ref=first_record.recorded_by_ref,
+            ),
+            ExperimentRecord(
+                experiment_id=second_record.experiment_id,
+                report_sha256=second_record.report_sha256,
+                report_json=second_record.report_json,
+                recorded_by_ref=second_record.recorded_by_ref,
+            ),
+        )
+    )
+    return compare_experiments(
+        registry,
+        first_experiment_id=first_experiment_id,
+        second_experiment_id=second_experiment_id,
+    )
+
+
 @event.listens_for(AIResearchExperiment, "before_update", propagate=True)
 def _reject_experiment_update(_mapper, _connection, _target) -> None:
     raise ValueError("AI research experiment records are append-only")
@@ -89,4 +131,8 @@ def _reject_experiment_delete(_mapper, _connection, _target) -> None:
     raise ValueError("AI research experiment records are append-only")
 
 
-__all__ = ["persist_verified_experiment", "load_verified_experiment"]
+__all__ = [
+    "persist_verified_experiment",
+    "load_verified_experiment",
+    "compare_persisted_experiments",
+]
