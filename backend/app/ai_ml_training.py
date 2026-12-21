@@ -223,4 +223,87 @@ __all__ = [
     "predict_incident_score",
     "evaluate_logistic_baseline",
     "evaluate_validation_and_holdout",
+    "evaluate_weighted_rule_baseline",
+    "BaselineComparison",
+    "compare_baselines_on_holdout",
 ]
+
+
+def evaluate_weighted_rule_baseline(
+    records: Sequence[GovernedDatasetRecord],
+    *,
+    review_threshold: float = 0.5,
+) -> ClassificationMetrics:
+    """Evaluate the transparent weighted rule on the same metadata partition."""
+    if not math.isfinite(review_threshold) or not 0.0 <= review_threshold <= 1.0:
+        raise ValueError("review_threshold must be finite and between 0 and 1")
+    rows, excluded = _confirmed(records)
+    tp = fp = tn = fn = 0
+    for row in rows:
+        features = row.features
+        score = (
+            0.50 * float(features.deviation_score)
+            + 0.25 * min(float(features.corroborating_signal_count) / 4.0, 1.0)
+            + 0.15 * min(float(features.repeated_observations) / 5.0, 1.0)
+            + 0.10 * min(float(features.baseline_sample_count) / 100.0, 1.0)
+        )
+        predicted = score >= review_threshold
+        actual = row.label == "confirmed_incident"
+        if predicted and actual:
+            tp += 1
+        elif predicted and not actual:
+            fp += 1
+        elif not predicted and not actual:
+            tn += 1
+        else:
+            fn += 1
+    total = len(rows)
+    precision = tp / (tp + fp) if tp + fp else 0.0
+    recall = tp / (tp + fn) if tp + fn else 0.0
+    specificity = tn / (tn + fp) if tn + fp else 0.0
+    accuracy = (tp + tn) / total
+    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    return ClassificationMetrics(
+        sample_count=total,
+        excluded_uncertain_count=excluded,
+        true_positive=tp,
+        false_positive=fp,
+        true_negative=tn,
+        false_negative=fn,
+        accuracy=round(accuracy, 4),
+        precision=round(precision, 4),
+        recall=round(recall, 4),
+        specificity=round(specificity, 4),
+        f1_score=round(f1, 4),
+    )
+
+
+@dataclass(frozen=True)
+class BaselineComparison:
+    """Paired holdout metrics; descriptive research output, not model approval."""
+
+    review_threshold: float
+    logistic: ClassificationMetrics
+    weighted_rule: ClassificationMetrics
+    holdout_is_independent: bool
+
+
+def compare_baselines_on_holdout(
+    model: LogisticModel,
+    split: DatasetSplit,
+    *,
+    review_threshold: float = 0.5,
+) -> BaselineComparison:
+    """Compare frozen logistic and weighted-rule scores on the same holdout."""
+    logistic = evaluate_logistic_baseline(
+        model, split.holdout, review_threshold=review_threshold
+    )
+    weighted = evaluate_weighted_rule_baseline(
+        split.holdout, review_threshold=review_threshold
+    )
+    return BaselineComparison(
+        review_threshold=review_threshold,
+        logistic=logistic,
+        weighted_rule=weighted,
+        holdout_is_independent=True,
+    )
