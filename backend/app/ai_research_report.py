@@ -16,6 +16,7 @@ from .ai_ml_training import (
     BaselineComparison,
     ClassificationMetrics,
     LogisticModel,
+    FEATURE_NAMES,
     compare_baselines_on_holdout,
     evaluate_validation_and_holdout,
 )
@@ -84,6 +85,23 @@ def build_ai_research_evaluation_report(
     """Build a paired, privacy-minimized report from one frozen training run."""
     if not isinstance(manifest, TrainingRunManifest):
         raise ValueError("a validated training-run manifest is required")
+    if not isinstance(model, LogisticModel):
+        raise ValueError("a validated logistic model is required")
+    if (
+        model.feature_names != FEATURE_NAMES
+        or len(model.means) != len(FEATURE_NAMES)
+        or len(model.scales) != len(FEATURE_NAMES)
+        or len(model.weights) != len(FEATURE_NAMES)
+        or not all(math.isfinite(value) for value in (*model.means, *model.scales, *model.weights, model.bias))
+        or any(value <= 0.0 for value in model.scales)
+        or isinstance(model.training_sample_count, bool)
+        or not isinstance(model.training_sample_count, int)
+        or model.training_sample_count < 1
+        or isinstance(model.excluded_uncertain_count, bool)
+        or not isinstance(model.excluded_uncertain_count, int)
+        or model.excluded_uncertain_count < 0
+    ):
+        raise ValueError("model parameters or training metadata are invalid")
     if not math.isfinite(review_threshold) or not 0.0 <= review_threshold <= 1.0:
         raise ValueError("review_threshold must be finite and between 0 and 1")
 
