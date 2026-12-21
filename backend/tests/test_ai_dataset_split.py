@@ -75,6 +75,28 @@ def test_shared_time_window_joins_different_environments_into_one_group():
     assert partition_of["a"] == partition_of["b"]
 
 
+def test_transitive_environment_time_links_stay_in_one_partition():
+    # a and b share a time window; b and c share an environment.
+    # Therefore all three must remain together even though a and c share no key.
+    rows = [
+        record("a", "env-a", "shared-window"),
+        record("b", "env-b", "shared-window"),
+        record("c", "env-b", "window-c"),
+        record("d", "env-d", "window-d"),
+        record("e", "env-e", "window-e"),
+    ]
+
+    split = split_governed_dataset(rows)
+    partition_of = {
+        row.sample_id: name
+        for name, partition in split.as_dict().items()
+        for row in partition
+    }
+
+    assert partition_of["a"] == partition_of["b"] == partition_of["c"]
+    assert set(partition_of) == {"a", "b", "c", "d", "e"}
+
+
 def test_split_rejects_too_few_independent_groups():
     rows = [
         record("a", "same-env", "window-a"),
