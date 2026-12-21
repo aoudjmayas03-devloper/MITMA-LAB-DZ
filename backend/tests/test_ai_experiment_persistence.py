@@ -246,11 +246,15 @@ def test_persisted_experiment_listing_fails_closed_on_tampered_row():
 def test_experiment_creation_writes_audit_event_with_expected_provenance():
     engine = make_engine()
     with Session(engine) as session:
+        tenant = Tenant(name="research audit tenant")
+        session.add(tenant)
+        session.flush()
         record = persist_verified_experiment(
             session,
             experiment_id="audited-experiment",
             exported_report=exported(),
             recorded_by_ref="reviewer-ref-a",
+            tenant_id=tenant.id,
         )
         session.commit()
         events = session.query(AIResearchExperimentAudit).all()
@@ -260,6 +264,7 @@ def test_experiment_creation_writes_audit_event_with_expected_provenance():
         assert audit.action == "created"
         assert audit.report_sha256 == record.report_sha256
         assert audit.actor_ref == "reviewer-ref-a"
+        assert audit.tenant_id == tenant.id
         # Database immutability is exercised against the actual Alembic
         # migration in the dedicated CI migration-trigger job.
     engine.dispose()
