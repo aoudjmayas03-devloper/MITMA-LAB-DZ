@@ -391,3 +391,14 @@ assessment, privacy review, and a separately authorized deployment decision.
 
 The model card endpoint is descriptive and read-only. It accepts no training
 data and performs no network collection or model training at request time.
+
+## Explainable offline research scores
+
+The local offline inference result includes one signed contribution per
+allow-listed feature plus the model bias. Contributions are calculated in
+standardized logit space; they are not probability points and must not be
+presented as causal explanations. Their sum with the bias reconstructs the
+linear model input before the sigmoid transform (subject to documented
+rounding). This makes the arithmetic auditable while keeping the output
+strictly a human-review aid. It does not establish that any individual
+indicator caused an incident.
