@@ -42,6 +42,7 @@ def csv_text(rows):
     for item in rows:
         flattened = dict(item)
         flattened["features_json"] = json.dumps(flattened.pop("features"))
+        flattened["independently_reviewed"] = "true" if flattened["independently_reviewed"] else "false"
         writer.writerow(flattened)
     return output.getvalue()
 
@@ -103,7 +104,7 @@ def test_loaders_reject_invalid_labels_and_mixed_dataset_versions():
 
 
 def test_csv_rejects_invalid_boolean_and_malformed_feature_json():
-    source = csv_text([row()]).replace(",True,", ",yes,")
+    source = csv_text([row()]).replace(",true,", ",yes,")
     with pytest.raises(ValueError, match="must be true or false"):
         load_governed_csv(source)
     source = csv_text([row()]).replace('{"deviation_score"', '{"broken"')
