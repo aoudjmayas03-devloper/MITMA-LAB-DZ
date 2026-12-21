@@ -130,3 +130,8 @@ Project documentation will progressively be available in Arabic, French, and Eng
   event are committed or rolled back together. Events contain aggregate report
   references and caller-supplied actor attribution only; authentication and
   HTTP exposure are deliberately not implied.
+
+- Tenant-scoped research audit reader: requires the `audit.read` permission,
+  filters events by the authenticated administrator's tenant, and excludes
+  historical unscoped events rather than guessing their ownership. No HTTP
+  route is enabled.
