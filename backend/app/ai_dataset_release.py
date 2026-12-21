@@ -54,6 +54,28 @@ def assess_model_release(
     if confusion_total != holdout_evaluation.sample_count:
         blockers.append("holdout confusion-matrix counts do not reconcile")
 
+    expected_support = (
+        holdout_evaluation.true_positive + holdout_evaluation.false_negative,
+        holdout_evaluation.true_negative + holdout_evaluation.false_positive,
+        holdout_evaluation.true_positive + holdout_evaluation.false_positive,
+        holdout_evaluation.true_negative + holdout_evaluation.false_negative,
+    )
+    reported_support = (
+        holdout_evaluation.actual_positive_count,
+        holdout_evaluation.actual_negative_count,
+        holdout_evaluation.predicted_positive_count,
+        holdout_evaluation.predicted_negative_count,
+    )
+    if expected_support != reported_support:
+        blockers.append("holdout class support counts do not reconcile")
+    if not all((
+        holdout_evaluation.precision_defined,
+        holdout_evaluation.recall_defined,
+        holdout_evaluation.specificity_defined,
+        holdout_evaluation.f1_defined,
+    )):
+        blockers.append("holdout contains undefined evaluation metrics")
+
     metric_values = (
         holdout_evaluation.accuracy,
         holdout_evaluation.precision,
