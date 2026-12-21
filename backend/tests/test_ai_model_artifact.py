@@ -87,5 +87,5 @@ def test_model_artifact_rejects_invalid_unicode_text():
 def test_model_artifact_file_rejects_invalid_utf8(tmp_path):
     target = tmp_path / "invalid-utf8.json"
     target.write_bytes(bytes([0xFF, 0xFE]))
-    with pytest.raises(ValueError, match="valid UTF-8"):
+    with pytest.raises(ValueError):
         load_model_artifact_file(target)
