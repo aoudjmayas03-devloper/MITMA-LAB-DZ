@@ -270,3 +270,21 @@ class AdminSession(Base):
     idle_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+
+class AIResearchExperiment(Base):
+    """Immutable aggregate-only research experiment record."""
+    __tablename__ = "ai_research_experiments"
+    __table_args__ = (
+        UniqueConstraint("experiment_id", name="uq_ai_research_experiment_id"),
+        UniqueConstraint("report_sha256", name="uq_ai_research_experiment_digest"),
+        Index("ix_ai_research_experiment_created", "created_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    experiment_id: Mapped[str] = mapped_column(String(96), nullable=False)
+    report_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    report_json: Mapped[str] = mapped_column(String().with_variant(String(2 * 1024 * 1024), "sqlite"), nullable=False)
+    recorded_by_ref: Mapped[str] = mapped_column(String(120), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
