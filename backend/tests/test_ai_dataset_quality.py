@@ -39,6 +39,7 @@ def test_balanced_fully_reviewed_dataset_has_no_quality_warnings():
         "dns_resolver_change": 1,
     }
     assert report.ready_for_human_review
+    assert report.training_eligible is False
     assert report.warnings == ()
 
 
