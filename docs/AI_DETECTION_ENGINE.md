@@ -207,3 +207,24 @@ this service does not authenticate that identity. A trusted authorization
 boundary must validate the actor before calling the persistence function.
 The audit is not digitally signed and cannot protect against privileged
 database/backup replacement. No HTTP route exposes it.
+
+
+## Tenant-scoped research audit access
+
+Migration `0014_research_audit_tenant_scope` adds a nullable tenant reference to
+research audit events. Historical events remain unscoped because their tenant
+cannot be inferred reliably; they are intentionally excluded from administrator
+tenant views. New research experiment writes can attach a tenant UUID to their
+audit event.
+
+The `list_research_audit_as_admin` service requires a trusted server-side
+`AdminPrincipal`, checks the `audit.read` permission, applies a tenant filter
+in the database query, and bounds pagination. It returns only event metadata
+and does not expose report contents. The service has no HTTP route enabled;
+authentication, session validation, Origin/CSRF checks for mutations, and
+transaction ownership remain responsibilities of the future HTTP boundary.
+
+A caller-supplied actor reference remains attribution metadata, not proof of
+identity. The trusted authentication layer must construct the principal and
+supply tenant attribution. Legacy unscoped rows are not made visible to any
+tenant administrator.
