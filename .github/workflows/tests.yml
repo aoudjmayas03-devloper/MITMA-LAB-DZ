@@ -26,5 +26,39 @@ jobs:
           DATABASE_URL: sqlite+pysqlite:///./ci_migrations.db
         run: |
           alembic -c alembic.ini upgrade head
+      - name: Verify append-only experiment database triggers
+        run: |
+          python - <<'PY'
+          import sqlite3
+          from uuid import uuid4
+
+          connection = sqlite3.connect("./ci_migrations.db")
+          connection.execute(
+              """
+              INSERT INTO ai_research_experiments
+                  (id, experiment_id, report_sha256, report_json, recorded_by_ref, created_at)
+              VALUES (?, ?, ?, ?, ?, ?)
+              """,
+              (str(uuid4()), "ci-trigger-check", "a" * 64, "{}", "ci", "2026-12-21T00:00:00+00:00"),
+          )
+          connection.commit()
+          for statement in (
+              "UPDATE ai_research_experiments SET recorded_by_ref = 'changed' WHERE experiment_id = 'ci-trigger-check'",
+              "DELETE FROM ai_research_experiments WHERE experiment_id = 'ci-trigger-check'",
+          ):
+              try:
+                  connection.execute(statement)
+              except sqlite3.IntegrityError:
+                  pass
+              else:
+                  raise AssertionError("append-only database trigger did not block mutation")
+          connection.rollback()
+          connection.close()
+          PY
+      - name: Downgrade and re-upgrade migration smoke test
+        env:
+          DATABASE_URL: sqlite+pysqlite:///./ci_migrations.db
+        run: |
           alembic -c alembic.ini downgrade base
+          alembic -c alembic.ini upgrade head
           alembic -c alembic.ini upgrade head
