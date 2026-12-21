@@ -14,6 +14,7 @@ import sys
 
 from app.ai_dataset_loader import load_governed_csv, load_governed_jsonl
 from app.ai_offline_training import run_offline_training
+from app.ai_model_artifact import save_model_artifact
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -24,6 +25,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--format", required=True, choices=("csv", "jsonl"))
     parser.add_argument("--dataset-id", required=True, help="Non-secret research dataset identifier")
     parser.add_argument("--output", type=Path, default=Path("ai-research-report.json"))
+    parser.add_argument("--model-output", type=Path, default=Path("ai-research-model.json"))
     parser.add_argument("--seed", type=int, default=20261221)
     parser.add_argument("--threshold", type=float, default=0.5)
     return parser
@@ -47,6 +49,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     print(f"Research report: {args.output}")
+    print(f"Research model artifact: {args.model_output}")
+    print(f"Model artifact SHA-256: {model_digest}")
     print(f"Dataset version: {dataset.dataset_version}")
     print(f"Source SHA-256: {dataset.source_sha256}")
     print(f"Run fingerprint: {result.manifest.run_fingerprint}")
