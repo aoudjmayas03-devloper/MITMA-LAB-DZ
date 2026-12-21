@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 Scenario = Literal[
@@ -53,6 +53,13 @@ class GovernedDatasetRecord(BaseModel):
     time_window_ref: str = Field(min_length=1, max_length=96, pattern=r"^[A-Za-z0-9_.:-]+$")
     independently_reviewed: bool
     features: PrivacyMinimizedFeatures
+
+    @field_validator("label_evidence_ref", "authorization_record_ref")
+    @classmethod
+    def require_nonblank_provenance_reference(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("provenance references must not be blank")
+        return value
 
 
 def validate_governed_records(
