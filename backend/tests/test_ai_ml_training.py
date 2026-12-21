@@ -149,3 +149,32 @@ def test_weighted_rule_baseline_excludes_uncertain_and_validates_threshold():
     assert metrics.excluded_uncertain_count == 1
     with pytest.raises(ValueError, match="threshold"):
         evaluate_weighted_rule_baseline(split.holdout, review_threshold=float("nan"))
+
+
+def test_holdout_comparison_rejects_environment_leakage_between_partitions():
+    split = fixture()
+    leaking_holdout = (
+        row("h1", "confirmed_benign", "train-a", 0.06, 0, 1),
+        split.holdout[1],
+    )
+    leaking = DatasetSplit(
+        train=split.train,
+        validation=split.validation,
+        holdout=leaking_holdout,
+    )
+    model = train_logistic_baseline(split)
+    with pytest.raises(ValueError, match="environment groups"):
+        compare_baselines_on_holdout(model, leaking)
+
+
+def test_validation_evaluation_rejects_reused_sample_ids_across_partitions():
+    split = fixture()
+    duplicated_validation = (split.train[0], split.validation[1])
+    leaking = DatasetSplit(
+        train=split.train,
+        validation=duplicated_validation,
+        holdout=split.holdout,
+    )
+    model = train_logistic_baseline(split)
+    with pytest.raises(ValueError, match="sample IDs"):
+        evaluate_validation_and_holdout(model, leaking)
