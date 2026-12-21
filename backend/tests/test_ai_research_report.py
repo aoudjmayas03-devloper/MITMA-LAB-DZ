@@ -1,11 +1,50 @@
 import pytest
 
+from app.ai_dataset_contract import GovernedDatasetRecord
 from app.ai_dataset_split import DatasetSplit
 from app.ai_ml_training import train_logistic_baseline
 from app.ai_research_report import build_ai_research_evaluation_report
 from app.ai_training_manifest import create_training_run_manifest
 
-from test_ai_ml_training import fixture
+
+def row(sample_id, label, env, deviation, corroboration, repeated, baseline=50):
+    return GovernedDatasetRecord.model_validate({
+        "schema_version": "1.0",
+        "sample_id": sample_id,
+        "dataset_version": "ml-fixture-v1",
+        "scenario": "arp_identity_change",
+        "label": label,
+        "label_evidence_ref": f"evidence-{sample_id}",
+        "authorization_record_ref": "authorized-fixture",
+        "environment_ref": env,
+        "time_window_ref": f"window-{sample_id}",
+        "independently_reviewed": True,
+        "features": {
+            "deviation_score": deviation,
+            "corroborating_signal_count": corroboration,
+            "repeated_observations": repeated,
+            "baseline_sample_count": baseline,
+        },
+    })
+
+
+def fixture():
+    train = (
+        row("t1", "confirmed_benign", "train-a", 0.05, 0, 1),
+        row("t2", "confirmed_benign", "train-b", 0.10, 1, 2),
+        row("t3", "confirmed_incident", "train-c", 0.90, 8, 30),
+        row("t4", "confirmed_incident", "train-d", 0.80, 6, 25),
+        row("t5", "uncertain", "train-e", 0.50, 2, 5),
+    )
+    validation = (
+        row("v1", "confirmed_benign", "val-a", 0.08, 0, 1),
+        row("v2", "confirmed_incident", "val-b", 0.85, 7, 28),
+    )
+    holdout = (
+        row("h1", "confirmed_benign", "hold-a", 0.06, 0, 1),
+        row("h2", "confirmed_incident", "hold-b", 0.88, 8, 32),
+    )
+    return DatasetSplit(train=train, validation=validation, holdout=holdout)
 
 
 def manifest_for(split):
