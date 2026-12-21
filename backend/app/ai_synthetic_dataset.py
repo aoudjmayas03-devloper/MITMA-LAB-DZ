@@ -36,6 +36,11 @@ def build_synthetic_dataset(
         "dns_resolver_change",
         "unknown_wifi_access_point",
         "certificate_validation_failure",
+        "llmnr_nbns_mdns_anomaly",
+        "smb_relay_indicator",
+        "bgp_route_anomaly",
+        "unauthorized_traffic_exposure",
+        "session_integrity_anomaly",
     )
     samples: list[LabeledSyntheticSample] = []
 
