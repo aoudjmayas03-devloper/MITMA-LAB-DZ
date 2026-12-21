@@ -112,6 +112,8 @@ def test_evaluation_rejects_invalid_threshold_and_empty_partition():
     model = train_logistic_baseline(split)
     with pytest.raises(ValueError, match="threshold"):
         evaluate_logistic_baseline(model, split.holdout, review_threshold=2)
+    with pytest.raises(ValueError, match="threshold"):
+        evaluate_logistic_baseline(model, split.holdout, review_threshold=True)
     with pytest.raises(ValueError, match="confirmed label"):
         evaluate_logistic_baseline(model, ())
 
@@ -149,6 +151,8 @@ def test_weighted_rule_baseline_excludes_uncertain_and_validates_threshold():
     assert metrics.excluded_uncertain_count == 1
     with pytest.raises(ValueError, match="threshold"):
         evaluate_weighted_rule_baseline(split.holdout, review_threshold=float("nan"))
+    with pytest.raises(ValueError, match="threshold"):
+        evaluate_weighted_rule_baseline(split.holdout, review_threshold=False)
 
 
 def test_holdout_comparison_rejects_environment_leakage_between_partitions():
