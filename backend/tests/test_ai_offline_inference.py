@@ -28,6 +28,24 @@ def test_offline_scoring_returns_bounded_research_score():
     }
     assert all(isinstance(value, float) for _, value in result.feature_contributions)
     assert isinstance(result.bias_contribution, float)
+    raw_values = (
+        features.deviation_score,
+        features.corroborating_signal_count,
+        features.repeated_observations,
+        features.baseline_sample_count,
+    )
+    expected_logit = sum(
+        model.weights[index] * (
+            raw_values[index] - model.means[index]
+        ) / model.scales[index]
+        for index in range(4)
+    ) + model.bias
+    reconstructed_logit = (
+        sum(value for _, value in result.feature_contributions)
+        + result.bias_contribution
+    )
+    assert reconstructed_logit == pytest.approx(expected_logit, abs=1e-7)
+
 
 
 
