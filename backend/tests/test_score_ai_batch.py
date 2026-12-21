@@ -128,3 +128,13 @@ def test_loader_counts_blank_lines_toward_file_line_limit(tmp_path, monkeypatch)
 
     with pytest.raises(ValueError, match="input exceeds the 1-line limit"):
         list(score_ai_batch._load_rows(input_path))
+
+def test_cli_rejects_invalid_utf8_input(tmp_path, monkeypatch, capsys):
+    _patch_model_loader(monkeypatch)
+    model_path = tmp_path / "model.json"
+    model_path.write_text("placeholder", encoding="utf-8")
+    input_path = tmp_path / "invalid-utf8.jsonl"
+    input_path.write_bytes(b"\\xff\\xfe\\xfa")
+
+    assert score_ai_batch.main(["--model", str(model_path), "--input", str(input_path)]) == 2
+    assert "stopped safely" in capsys.readouterr().err
