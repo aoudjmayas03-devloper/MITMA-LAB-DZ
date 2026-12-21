@@ -1,11 +1,11 @@
-from datetime import datetime, timezone
-from uuid import uuid4
+from dataclasses import replace
 
 import pytest
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
 
 from app.ai_experiment_persistence import (
+    compare_persisted_experiments,
     load_verified_experiment,
     persist_verified_experiment,
 )
@@ -124,5 +124,59 @@ def test_persistent_experiment_rejects_invalid_actor_and_id():
             persist_verified_experiment(
                 session, experiment_id="persistent-001", exported_report=exported(),
                 recorded_by_ref=" ",
+            )
+    engine.dispose()
+
+
+
+def test_persisted_experiment_comparison_uses_verified_shared_holdout():
+    engine = make_engine()
+    with Session(engine) as session:
+        first_report = build_report()
+        second_report = replace(first_report, algorithm_id="logistic-baseline-v2")
+        persist_verified_experiment(
+            session, experiment_id="persistent-a",
+            exported_report=export_research_report(first_report),
+            recorded_by_ref="reviewer-a",
+        )
+        persist_verified_experiment(
+            session, experiment_id="persistent-b",
+            exported_report=export_research_report(second_report),
+            recorded_by_ref="reviewer-b",
+        )
+        session.commit()
+        comparison = compare_persisted_experiments(
+            session,
+            first_experiment_id="persistent-a",
+            second_experiment_id="persistent-b",
+        )
+        assert comparison.dataset_id == first_report.dataset_id
+        assert comparison.shared_split_fingerprint == first_report.split_fingerprint
+        assert len(comparison.metric_deltas) == 10
+        assert all(delta == 0.0 for _metric, delta in comparison.metric_deltas)
+    engine.dispose()
+
+
+def test_persisted_experiment_comparison_rejects_different_dataset():
+    engine = make_engine()
+    with Session(engine) as session:
+        first_report = build_report()
+        second_report = replace(first_report, dataset_id="different-dataset")
+        persist_verified_experiment(
+            session, experiment_id="persistent-a",
+            exported_report=export_research_report(first_report),
+            recorded_by_ref="reviewer-a",
+        )
+        persist_verified_experiment(
+            session, experiment_id="persistent-b",
+            exported_report=export_research_report(second_report),
+            recorded_by_ref="reviewer-b",
+        )
+        session.commit()
+        with pytest.raises(ValueError, match="holdout context"):
+            compare_persisted_experiments(
+                session,
+                first_experiment_id="persistent-a",
+                second_experiment_id="persistent-b",
             )
     engine.dispose()
