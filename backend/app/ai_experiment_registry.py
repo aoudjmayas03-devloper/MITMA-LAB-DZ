@@ -82,7 +82,8 @@ def _load_record(registry: ExperimentRegistry, experiment_id: str) -> dict[str, 
     report = verify_research_report_export(item.report_json)
     if not re.fullmatch(r"[0-9a-f]{64}", item.report_sha256):
         raise ValueError("registered report digest is malformed")
-    if item.report_sha256 not in item.report_json:
+    envelope = json.loads(item.report_json)
+    if envelope.get("report_sha256") != item.report_sha256:
         raise ValueError("registered report digest does not match its envelope")
     return report
 
