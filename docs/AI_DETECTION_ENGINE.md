@@ -81,7 +81,12 @@ The synthetic evaluation endpoint returns ten scenario rows and six threshold-sw
 ## Metrics and thresholds
 
 The evaluator reports true positives, false positives, true negatives, false
-negatives, accuracy, precision, recall, specificity, and F1. The default review
+negatives, accuracy, precision, recall, specificity, and F1. It also reports
+actual-class and predicted-class support counts, plus explicit `*_defined`
+flags for precision, recall, specificity, and F1. When a metric's denominator
+is zero, the numeric field remains 0.0 for backward-compatible serialization,
+but its defined flag is false; consumers must not interpret that placeholder
+as a measured zero rate. The default review
 threshold is 0.35. Current score bands are:
 
 - below 0.35: baseline-consistent;
