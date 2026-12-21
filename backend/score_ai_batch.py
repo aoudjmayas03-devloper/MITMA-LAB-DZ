@@ -31,7 +31,7 @@ def _load_rows(path: Path):
             if not line.strip():
                 continue
             if line_number > MAX_ROWS:
-                raise ValueError("input exceeds the 10000-line limit")
+                raise ValueError(f"input exceeds the {MAX_ROWS}-line limit")
             try:
                 raw = json.loads(
                     line,
