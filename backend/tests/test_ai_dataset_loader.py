@@ -122,7 +122,7 @@ def test_loaders_enforce_source_size_and_nonempty_input():
 def test_combined_admission_report_includes_import_and_quality_findings():
     from app.ai_dataset_loader import build_dataset_admission_report
 
-    source = json.dumps(row(label="confirmed_benign")) + "\\n" + json.dumps(
+    source = json.dumps(row(label="confirmed_benign")) + "\n" + json.dumps(
         row("sample-002", label="confirmed_incident")
     )
     loaded = load_governed_jsonl(source)
@@ -144,7 +144,7 @@ def test_combined_admission_report_includes_import_and_quality_findings():
 def test_combined_report_fails_closed_on_unreviewed_and_uncertain_rows():
     from app.ai_dataset_loader import build_dataset_admission_report
 
-    source = json.dumps(row(label="confirmed_benign")) + "\\n" + json.dumps(
+    source = json.dumps(row(label="confirmed_benign")) + "\n" + json.dumps(
         row("sample-002", label="uncertain", independently_reviewed=False)
     )
     report = build_dataset_admission_report(load_governed_jsonl(source))
