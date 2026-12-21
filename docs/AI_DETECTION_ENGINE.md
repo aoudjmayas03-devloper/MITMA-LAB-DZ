@@ -8,7 +8,7 @@ returns an anomaly score, evidence-quality confidence, review priority, an
 itemized score breakdown, reasons, and limitations. Confidence is not an attack
 probability.
 
-Version 0.5 adds a synthetic threshold sweep at six fixed review thresholds (0.20, 0.35, 0.45, 0.55, 0.65, and 0.75), reporting the confusion matrix and metrics at each point. This makes the precision/recall trade-off visible on the generated fixtures. It is a sensitivity analysis, not empirical calibration or a recommended production threshold.\n\nVersion 0.4 adds per-scenario benchmark diagnostics for the five synthetic indicator families. The evaluation API now reports a separate confusion matrix and bounded metrics for each family, alongside the global metrics. The per-scenario confusion-matrix counts reconcile to the global counts. This makes uneven behavior visible in synthetic tests; it does not establish real-world performance.\n\nVersion 0.3 adds an auditable score breakdown. Each component reports its raw
+Version 0.5 adds a synthetic threshold sweep at six fixed review thresholds (0.20, 0.35, 0.45, 0.55, 0.65, and 0.75), reporting the confusion matrix and metrics at each point. This makes the precision/recall trade-off visible on the generated fixtures. It is a sensitivity analysis, not empirical calibration or a recommended production threshold.\n\nVersion 0.4 adds per-scenario benchmark diagnostics for the ten synthetic indicator families. The evaluation API now reports a separate confusion matrix and bounded metrics for each family, alongside the global metrics. The per-scenario confusion-matrix counts reconcile to the global counts. This makes uneven behavior visible in synthetic tests; it does not establish real-world performance.\n\nVersion 0.3 adds an auditable score breakdown. Each component reports its raw
 observed value, normalized value, fixed weight, and weighted contribution.
 Contributions reconcile to the published total score (within the displayed
 four-decimal precision). If source authorization or baseline quality is
@@ -50,7 +50,7 @@ ground-truth observations, representative network measurements, or evidence of
 real-world detection performance. Results must be described only as synthetic
 engineering checks.
 
-## Per-scenario evaluation\n\nThe synthetic evaluation endpoint returns five scenario rows and six threshold-sweep rows in addition to the global report. Each row includes its sample count, confusion-matrix counts, accuracy, precision, recall, specificity, and F1. These are slices of the same generated synthetic benchmark, not independent real-world test sets. Threshold sweep rows use the same 100 fixtures at each threshold and are intended only to illustrate how the chosen review boundary changes false-positive and false-negative counts.\n\n## Metrics and thresholds
+## Per-scenario evaluation\n\nThe synthetic evaluation endpoint returns ten scenario rows and six threshold-sweep rows in addition to the global report. Each row includes its sample count, confusion-matrix counts, accuracy, precision, recall, specificity, and F1. These are slices of the same generated synthetic benchmark, not independent real-world test sets. Threshold sweep rows use the same 100 fixtures at each threshold and are intended only to illustrate how the chosen review boundary changes false-positive and false-negative counts.\n\n## Metrics and thresholds
 
 The evaluator reports true positives, false positives, true negatives, false
 negatives, accuracy, precision, recall, specificity, and F1. The default review
@@ -86,6 +86,6 @@ retain analyst oversight.
 
 ## MITM threat-family coverage catalogue
 
-`backend/app/ai_threat_coverage.py` defines a high-level defensive catalogue of ten MITM-related threat families. Five currently have bounded synthetic metadata scenarios: ARP identity changes, unexpected DHCP services, DNS resolver changes, unknown Wi-Fi access points, and certificate-validation failures. The other five—LLMNR/NBT-NS/mDNS abuse, SMB relay indicators, BGP route anomalies, unauthorized traffic exposure, and session-hijacking indicators—are explicitly marked planned and are not claimed as implemented detectors.
+`backend/app/ai_threat_coverage.py` defines a high-level defensive catalogue of ten MITM-related threat families. Five currently have bounded synthetic metadata scenarios: ARP identity changes, unexpected DHCP services, DNS resolver changes, unknown Wi-Fi access points, and certificate-validation failures. The other five—
 
 The catalogue records the defensive evidence needed for future research and each family's limitations. It does not simulate attack execution, inspect packet payloads, collect credentials or tokens, or perform live network discovery. A synthetic prototype entry is not proof of real-world detection capability. Each planned family needs an authorized, privacy-reviewed telemetry source, dedicated tests, and independent evaluation before its status can change.
