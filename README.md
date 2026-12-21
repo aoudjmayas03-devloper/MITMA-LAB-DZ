@@ -139,6 +139,18 @@ Project documentation will progressively be available in Arabic, French, and Eng
   historical unscoped events rather than guessing their ownership. No HTTP
   route is enabled.
 
+- Governed offline AI training pipeline: validates reviewed metadata datasets, rejects conflicting or severely imbalanced labels, creates leakage-resistant partitions, and evaluates a logistic-regression baseline against the weighted rule.
+- Integrity-checked JSON model artifact: strict non-executable serialization of allow-listed model parameters, schema validation, and SHA-256 tamper detection. Research-only; not approved for production inference.
+
+## AI training (offline research)
+
+From the `backend/` directory, use an explicitly authorized governed metadata file:
+
+```bash
+python train_ai.py --input ./authorized-metadata.jsonl --format jsonl --dataset-id lab-study-01 --output ./research-report.json --model-output ./research-model.json
+```
+
+The command creates an aggregate report and a separate JSON model artifact. It does not capture network traffic, inspect payloads, collect credentials, or activate production detection. See [AI Detection Engine](docs/AI_DETECTION_ENGINE.md) for the dataset contract, limitations, and validation rules.
 
 ## Dashboard and deployment
 
