@@ -359,3 +359,35 @@ aggregate research-score summaries. It is not an attack probability, a
 production alert, or an instruction to block traffic. No live network access,
 packet capture, payload inspection, credential collection, or automatic
 response is involved.
+
+## Defensive research model card and dashboard status
+
+The read-only `GET /api/v1/ai/research-model` endpoint publishes the current
+status of the learned research baseline. It identifies the implemented
+logistic-regression algorithm, its four privacy-minimized numeric inputs,
+offline-only training mode, dataset admission requirements, and explicit
+limitations. The public dashboard displays this status so that implementation
+is not confused with a trained or operational detector.
+
+Current status:
+
+- Training and inference code are implemented.
+- Training is available only through the local offline workflow in
+  `backend/train_ai.py`.
+- No trained model artifact is bundled with the repository.
+- No model has been trained on an authorized real-world network dataset.
+- Operational validation is false; the API does not load a production model.
+- The synthetic demonstration scorer remains separate from the learned
+  logistic-regression research baseline.
+
+The next legitimate training step requires a dataset supplied by an authorized
+owner, with documented permission, independent human label review, both
+confirmed classes, no conflicting evidence, acceptable class balance, and
+environment/time-isolated train, validation, and holdout partitions. The
+training CLI exports a JSON model artifact and aggregate evaluation report.
+Neither artifact is a production approval. Any future release requires
+independent evaluation, threshold review, false-positive analysis, drift
+assessment, privacy review, and a separately authorized deployment decision.
+
+The model card endpoint is descriptive and read-only. It accepts no training
+data and performs no network collection or model training at request time.
