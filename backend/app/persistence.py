@@ -289,3 +289,20 @@ class AIResearchExperiment(Base):
     report_json: Mapped[str] = mapped_column(Text, nullable=False)
     recorded_by_ref: Mapped[str] = mapped_column(String(120), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+
+class AIResearchExperimentAudit(Base):
+    """Append-only audit event for aggregate research experiment lifecycle."""
+    __tablename__ = "ai_research_experiment_audit"
+    __table_args__ = (
+        Index("ix_ai_research_experiment_audit_created", "created_at"),
+        Index("ix_ai_research_experiment_audit_experiment", "experiment_id", "created_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    experiment_id: Mapped[str] = mapped_column(String(96), nullable=False)
+    action: Mapped[str] = mapped_column(String(32), nullable=False)
+    report_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    actor_ref: Mapped[str] = mapped_column(String(120), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
