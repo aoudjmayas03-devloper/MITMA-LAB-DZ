@@ -66,3 +66,35 @@ def test_cli_rejects_input_over_size_limit(tmp_path, monkeypatch, capsys):
 
     assert score_ai_batch.main(["--model", str(model_path), "--input", str(input_path)]) == 2
     assert "5 MiB" in capsys.readouterr().err
+
+
+def test_cli_rejects_non_finite_threshold(tmp_path, monkeypatch, capsys):
+    _patch_model_loader(monkeypatch)
+    model_path = tmp_path / "model.json"
+    model_path.write_text("placeholder", encoding="utf-8")
+    input_path = tmp_path / "batch.jsonl"
+    input_path.write_text(
+        json.dumps({
+            "deviation_score": 0.2,
+            "corroborating_signal_count": 2,
+            "repeated_observations": 3,
+            "baseline_sample_count": 20,
+        }) + "\\n",
+        encoding="utf-8",
+    )
+
+    assert score_ai_batch.main([
+        "--model", str(model_path), "--input", str(input_path), "--threshold", "nan"
+    ]) == 2
+    assert "stopped safely" in capsys.readouterr().err
+
+
+def test_cli_rejects_empty_batch(tmp_path, monkeypatch, capsys):
+    _patch_model_loader(monkeypatch)
+    model_path = tmp_path / "model.json"
+    model_path.write_text("placeholder", encoding="utf-8")
+    input_path = tmp_path / "batch.jsonl"
+    input_path.write_text("\\n\\n", encoding="utf-8")
+
+    assert score_ai_batch.main(["--model", str(model_path), "--input", str(input_path)]) == 2
+    assert "at least one metadata row" in capsys.readouterr().err
