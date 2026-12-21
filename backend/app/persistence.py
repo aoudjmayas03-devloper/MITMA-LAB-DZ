@@ -301,6 +301,7 @@ class AIResearchExperimentAudit(Base):
     )
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), ForeignKey("tenants.id"), nullable=True)
     experiment_id: Mapped[str] = mapped_column(String(96), nullable=False)
     action: Mapped[str] = mapped_column(String(32), nullable=False)
     report_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
