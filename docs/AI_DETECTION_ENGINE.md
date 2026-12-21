@@ -269,6 +269,21 @@ secret manager. Configuration loading does not enable admin routes, and no
 live identity-provider configuration has been supplied or verified yet.
 
 
+
+## Governed offline training pipeline
+
+`backend/app/ai_offline_training.py` now orchestrates the existing metadata-only logistic-regression trainer. It audits the imported dataset, rejects unreviewed records, conflicting label evidence, missing confirmed classes, and severe class imbalance, then creates leakage-resistant train/validation/holdout partitions by connected environment/time groups. Each partition must contain both confirmed classes. Uncertain labels remain visible in provenance and are excluded by the trainer.
+
+The pipeline trains only on the train partition, evaluates the frozen model on validation and holdout, compares it with the transparent rule baseline on the same holdout, creates a deterministic run manifest, and exports a SHA-256-verifiable aggregate JSON report. The export does not include raw samples, sample identifiers, or feature values. The model remains in memory; this pipeline does not publish a model artifact or enable production inference.
+
+A local command is available from the `backend/` directory:
+
+```bash
+python train_ai.py --input ./authorized-metadata.jsonl --format jsonl --dataset-id lab-study-01 --output ./research-report.json
+```
+
+Use `--format csv` for the exact governed CSV schema. Input must be a locally available, explicitly authorized metadata dataset. The authorization reference is provenance supplied by the dataset owner; the program cannot independently verify legal permission. The generated report always marks the run as research-only and `operationally_validated: false`. Do not train on live network captures, packet payloads, credentials, tokens, or personal data.
+
 ## Public synthetic research dashboard
 
 The `frontend/` directory contains a lightweight, same-origin research
