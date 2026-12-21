@@ -4,6 +4,8 @@ from app.ai_dataset_contract import GovernedDatasetRecord
 from app.ai_dataset_split import DatasetSplit
 from app.ai_ml_training import (
     evaluate_logistic_baseline,
+    evaluate_weighted_rule_baseline,
+    compare_baselines_on_holdout,
     evaluate_validation_and_holdout,
     predict_incident_score,
     train_logistic_baseline,
@@ -112,3 +114,38 @@ def test_evaluation_rejects_invalid_threshold_and_empty_partition():
         evaluate_logistic_baseline(model, split.holdout, review_threshold=2)
     with pytest.raises(ValueError, match="confirmed label"):
         evaluate_logistic_baseline(model, ())
+
+
+
+def test_weighted_rule_and_logistic_are_compared_on_identical_holdout():
+    split = fixture()
+    model = train_logistic_baseline(split)
+    report = compare_baselines_on_holdout(model, split, review_threshold=0.5)
+    assert report.holdout_is_independent
+    assert report.review_threshold == 0.5
+    assert report.logistic.sample_count == report.weighted_rule.sample_count == 2
+    assert report.logistic.excluded_uncertain_count == 0
+    assert report.weighted_rule.excluded_uncertain_count == 0
+    assert (
+        report.logistic.true_positive
+        + report.logistic.false_positive
+        + report.logistic.true_negative
+        + report.logistic.false_negative
+        == 2
+    )
+    assert (
+        report.weighted_rule.true_positive
+        + report.weighted_rule.false_positive
+        + report.weighted_rule.true_negative
+        + report.weighted_rule.false_negative
+        == 2
+    )
+
+
+def test_weighted_rule_baseline_excludes_uncertain_and_validates_threshold():
+    split = fixture()
+    metrics = evaluate_weighted_rule_baseline(split.train)
+    assert metrics.sample_count == 4
+    assert metrics.excluded_uncertain_count == 1
+    with pytest.raises(ValueError, match="threshold"):
+        evaluate_weighted_rule_baseline(split.holdout, review_threshold=float("nan"))
