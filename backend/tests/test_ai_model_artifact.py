@@ -81,11 +81,11 @@ def test_model_artifact_rejects_non_finite_parameters():
 
 def test_model_artifact_rejects_invalid_unicode_text():
     with pytest.raises(ValueError, match="valid UTF-8"):
-        load_model_artifact('"\\ud800"')
+        load_model_artifact('"' + chr(0xD800) + '"')
 
 
 def test_model_artifact_file_rejects_invalid_utf8(tmp_path):
     target = tmp_path / "invalid-utf8.json"
-    target.write_bytes(b"\\xff\\xfe")
+    target.write_bytes(bytes([0xFF, 0xFE]))
     with pytest.raises(ValueError, match="valid UTF-8"):
         load_model_artifact_file(target)
