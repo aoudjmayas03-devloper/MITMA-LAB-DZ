@@ -16,6 +16,7 @@ from sqlalchemy import (
     JSON,
     LargeBinary,
     String,
+    Text,
     UniqueConstraint,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -285,6 +286,6 @@ class AIResearchExperiment(Base):
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
     experiment_id: Mapped[str] = mapped_column(String(96), nullable=False)
     report_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
-    report_json: Mapped[str] = mapped_column(String().with_variant(String(2 * 1024 * 1024), "sqlite"), nullable=False)
+    report_json: Mapped[str] = mapped_column(Text, nullable=False)
     recorded_by_ref: Mapped[str] = mapped_column(String(120), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
