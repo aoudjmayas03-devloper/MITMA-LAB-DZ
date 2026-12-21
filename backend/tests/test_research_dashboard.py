@@ -19,6 +19,7 @@ def test_dashboard_assets_are_served():
     styles = client.get("/styles.css")
     assert script.status_code == 200
     assert "api/v1/ai/analyze-synthetic" in script.text
+    assert "api/v1/ai/research-model" in script.text
     assert styles.status_code == 200
     assert ".metrics-grid" in styles.text
 
@@ -27,4 +28,5 @@ def test_dashboard_uses_only_synthetic_analysis_endpoints():
     routes = {route.path for route in app.routes}
     assert "/api/v1/ai/analyze-synthetic" in routes
     assert "/api/v1/ai/evaluation-synthetic" in routes
+    assert "/api/v1/ai/research-model" in routes
     assert not any("/admin" in path for path in routes)
