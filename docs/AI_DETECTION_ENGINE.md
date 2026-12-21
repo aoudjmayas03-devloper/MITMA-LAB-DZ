@@ -80,14 +80,29 @@ The synthetic evaluation endpoint returns ten scenario rows and six threshold-sw
 
 ## Metrics and thresholds
 
-The evaluator reports true positives, false positives, true negatives, false
-negatives, accuracy, precision, recall, specificity, and F1. It also reports
-actual-class and predicted-class support counts, plus explicit `*_defined`
-flags for precision, recall, specificity, and F1. When a metric's denominator
-is zero, the numeric field remains 0.0 for backward-compatible serialization,
-but its defined flag is false; consumers must not interpret that placeholder
-as a measured zero rate. The default review
-threshold is 0.35. Current score bands are:
+The evaluator reports true positives (TP), false positives (FP),
+true negatives (TN), false negatives (FN), accuracy, precision, recall,
+specificity, and F1. The definitions are:
+
+- Accuracy = (TP + TN) / (TP + FP + TN + FN).
+- Precision = TP / (TP + FP): among items sent for review, the share labelled
+  anomalous in the supplied evaluation set.
+- Recall = TP / (TP + FN): the share of labelled anomalous items sent for review.
+- Specificity = TN / (TN + FP): the share of labelled benign items not sent
+  for review.
+- F1 = 2 × precision × recall / (precision + recall), when that denominator
+  is non-zero.
+
+The report also includes actual-class and predicted-class support counts, plus
+explicit `*_defined` flags for precision, recall, specificity, and F1. When
+a metric's denominator is zero, its numeric field remains 0.0 for
+backward-compatible serialization, but its defined flag is false; consumers
+must not interpret that placeholder as a measured zero rate. The release
+evidence gate rejects holdout results with inconsistent support counts or
+undefined metrics. These definitions describe only the supplied labelled
+evaluation set; they do not establish real-world performance.
+
+The default review threshold is 0.35. Current score bands are:
 
 - below 0.35: baseline-consistent;
 - 0.35 to below 0.65: analyst review recommended;
