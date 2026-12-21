@@ -123,3 +123,15 @@ do not cross train, validation, and holdout partitions. Manually assembled
 partitions that violate these boundaries are rejected. This is an additional
 guardrail; it cannot prove that source data is representative or that provenance
 references are truthful.
+
+
+## Unified offline research evaluation report
+
+`backend/app/ai_research_report.py` combines the frozen logistic baseline's
+validation and holdout metrics with a paired holdout comparison against the
+transparent weighted rule. It requires a training-run manifest and rejects
+partition-count mismatches. The serialized report contains aggregate metrics
+and fingerprints, not sample identifiers or feature values. It explicitly
+marks itself as research-only and operationally unvalidated. This is a
+reproducibility aid for authorized metadata research, not a live detector,
+security certification, or evidence of real-world accuracy.
