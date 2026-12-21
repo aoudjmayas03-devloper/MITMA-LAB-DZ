@@ -57,6 +57,50 @@ def analyze_synthetic_telemetry(event: SyntheticTelemetryWindow) -> AIAnalysisRe
 
 
 @app.get(
+    "/api/v1/ai/research-model",
+    tags=["experimental-ai"],
+)
+def research_model_card() -> dict[str, object]:
+    """Describe the offline learned baseline without implying deployment readiness."""
+    return {
+        "model_id": "logistic-regression-metadata-baseline-v1",
+        "status": "implemented_waiting_for_authorized_dataset",
+        "algorithm": "deterministic logistic regression",
+        "training_mode": "offline_only",
+        "input_features": [
+            "deviation_score",
+            "corroborating_signal_count",
+            "repeated_observations",
+            "baseline_sample_count",
+        ],
+        "output": "research review score; not an attack probability",
+        "training_data_requirement": (
+            "locally supplied, explicitly authorized, independently reviewed "
+            "CSV or JSONL metadata dataset"
+        ),
+        "dataset_gates": [
+            "both confirmed classes",
+            "no unreviewed or conflicting labels",
+            "class imbalance no greater than 5:1",
+            "environment and time-window isolated train/validation/holdout partitions",
+        ],
+        "model_artifact_bundled": False,
+        "trained_on_authorized_field_data": False,
+        "operationally_validated": False,
+        "live_network_access": False,
+        "packet_or_payload_inspection": False,
+        "credential_collection": False,
+        "automatic_countermeasures": False,
+        "limitations": [
+            "Synthetic fixtures and software tests do not establish field accuracy.",
+            "Scores are review-priority signals, not calibrated probabilities.",
+            "A low score does not prove that a network is safe.",
+            "Human review and independent evaluation are required before any operational consideration.",
+        ],
+    }
+
+
+@app.get(
     "/api/v1/ai/evaluation-synthetic",
     response_model=SyntheticEvaluationReport,
     tags=["experimental-ai"],
