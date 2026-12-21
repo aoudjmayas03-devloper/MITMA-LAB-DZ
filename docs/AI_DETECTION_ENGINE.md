@@ -1,5 +1,25 @@
 # AI Detection Engine — Prototype v0.5
 
+## Reproducible synthetic evaluation
+
+From the `backend` directory, run:
+
+```bash
+python evaluate_synthetic.py --output synthetic-evaluation.json
+```
+
+The command generates deterministic toy fixtures (100 benign and 100
+anomalous by default), reports aggregate metrics at the selected review
+threshold, includes a threshold sweep and per-scenario breakdown, and records
+a SHA-256 fingerprint of the generated fixture set. Use `--seed`,
+`--benign-count`, `--anomalous-count`, and `--threshold` to reproduce a
+specific experiment.
+
+This is an engineering test of the fixture generator and scoring rules only.
+The generated labels are known from the generator, not verified incident
+labels. The report explicitly marks the model as not operationally validated;
+its metrics must not be presented as real-world accuracy or attack probability.
+
 ## Current implementation
 
 The repository contains a transparent synthetic anomaly-scoring baseline at
