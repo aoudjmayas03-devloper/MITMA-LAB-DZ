@@ -7,6 +7,7 @@ outputs are research artifacts and are not approved for operational detection.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 
 from .ai_dataset_loader import LoadedGovernedDataset, build_dataset_admission_report
 from .ai_dataset_split import DatasetSplit, split_governed_dataset
@@ -58,6 +59,11 @@ def run_offline_training(
         raise ValueError("a validated governed dataset is required")
     if not isinstance(dataset_id, str) or not dataset_id.strip():
         raise ValueError("dataset_id is required")
+    if (
+        not isinstance(dataset.source_sha256, str)
+        or re.fullmatch(r"[0-9a-f]{64}", dataset.source_sha256) is None
+    ):
+        raise ValueError("dataset source SHA-256 must be a 64-character lowercase hexadecimal digest")
 
     admission = build_dataset_admission_report(dataset)
     quality = admission.quality
@@ -86,6 +92,8 @@ def run_offline_training(
         "l2_penalty": l2_penalty,
         "review_threshold": review_threshold,
         "split_strategy": "connected_environment_time_components",
+        # Bind run identity to the exact imported source bytes, not only IDs.
+        "dataset_source_sha256": dataset.source_sha256,
     }
     manifest = create_training_run_manifest(
         dataset_id=dataset_id,
