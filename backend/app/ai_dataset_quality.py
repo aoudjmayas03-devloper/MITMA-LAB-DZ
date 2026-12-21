@@ -24,6 +24,11 @@ class DatasetQualityReport:
         """True means structurally reviewable, never automatic training approval."""
         return not self.warnings
 
+    @property
+    def training_eligible(self) -> bool:
+        """Quality diagnostics never grant training or release approval."""
+        return False
+
 
 def audit_governed_dataset(
     records: Sequence[GovernedDatasetRecord],
