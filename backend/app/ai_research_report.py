@@ -7,6 +7,8 @@ It contains aggregate metrics and fingerprints only, never raw records.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from hashlib import sha256
+import json
 import math
 
 from .ai_dataset_split import DatasetSplit
@@ -97,6 +99,36 @@ def build_ai_research_evaluation_report(
     )
     if actual_counts != declared_counts:
         raise ValueError("manifest partition counts do not match the supplied split")
+
+    partitions = split.as_dict()
+    if any(
+        record.dataset_version != manifest.dataset_version
+        for records in partitions.values()
+        for record in records
+    ):
+        raise ValueError("split records do not match the manifest dataset version")
+
+    partition_ids = {
+        name: sorted(record.sample_id for record in records)
+        for name, records in partitions.items()
+    }
+    canonical_split = json.dumps(
+        partition_ids, sort_keys=True, separators=(",", ":"), ensure_ascii=True,
+        allow_nan=False,
+    )
+    actual_split_fingerprint = sha256(canonical_split.encode("utf-8")).hexdigest()
+    if actual_split_fingerprint != manifest.split_fingerprint:
+        raise ValueError("manifest split fingerprint does not match the supplied split")
+
+    confirmed_training_count = sum(
+        record.label != "uncertain" for record in split.train
+    )
+    excluded_training_count = len(split.train) - confirmed_training_count
+    if (
+        model.training_sample_count != confirmed_training_count
+        or model.excluded_uncertain_count != excluded_training_count
+    ):
+        raise ValueError("model training counts do not match the supplied train partition")
 
     validation_metrics, holdout_metrics = evaluate_validation_and_holdout(
         model, split, review_threshold=review_threshold
