@@ -48,6 +48,9 @@ The active linear chain is:
 - `0009_oidc_pkce_verifier`
 - `0010_oidc_browser_binding`
 - `0011_oidc_nonce_ciphertext`
+- `0012_ai_research_experiments`
+- `0013_ai_research_experiment_audit`
+- `0014_research_audit_tenant_scope`
 
 Keep exactly one root revision and one head unless a deliberate Alembic merge
 revision is added. A duplicate initial schema revision creates multiple heads
@@ -60,3 +63,13 @@ and prevents `upgrade head` from running.
 - `0009_oidc_pkce_verifier.py` — adds nullable encrypted PKCE verifier storage; legacy rows without a verifier fail closed.
 - `0010_oidc_browser_binding.py` — adds a nullable browser-binding digest; legacy rows without a binding fail closed.
 - `0011_oidc_nonce_ciphertext.py` — adds nullable encrypted nonce storage so Authlib can validate the ID-token nonce without persisting plaintext; legacy rows without it fail closed.
+
+
+- `0012_ai_research_experiments.py` — stores verified aggregate research
+  report snapshots and their digests; update/delete are blocked by database
+  triggers.
+- `0013_ai_research_experiment_audit.py` — records append-only experiment
+  creation events in the same transaction as the experiment row.
+- `0014_research_audit_tenant_scope.py` — adds nullable tenant attribution to
+  audit events. Historical rows stay unscoped and are excluded from tenant
+  administrator views rather than assigned by guesswork.
