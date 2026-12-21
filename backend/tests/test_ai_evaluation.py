@@ -114,3 +114,22 @@ def test_threshold_sweep_rejects_invalid_or_duplicate_thresholds():
         evaluate_threshold_sweep(samples, thresholds=())
     with pytest.raises(ValueError, match="finite numbers"):
         evaluate_threshold_sweep(samples, thresholds=(0.2, True))
+
+def test_metrics_expose_support_and_mark_undefined_precision_and_f1():
+    from app.ai_evaluation import evaluate_synthetic_dataset
+
+    samples = build_synthetic_dataset(benign_count=8, anomalous_count=8, seed=41)
+    result = evaluate_synthetic_dataset(samples, review_threshold=1.0)
+
+    assert result.actual_positive_count == 8
+    assert result.actual_negative_count == 8
+    assert result.predicted_positive_count == 0
+    assert result.predicted_negative_count == 16
+    assert result.precision == 0.0
+    assert result.precision_defined is False
+    assert result.recall_defined is True
+    assert result.specificity_defined is True
+    assert result.f1_defined is False
+    assert result.actual_positive_count + result.actual_negative_count == result.sample_count
+    assert result.predicted_positive_count + result.predicted_negative_count == result.sample_count
+
