@@ -12,12 +12,12 @@ def test_catalogue_covers_ten_distinct_defensive_threat_families():
     assert len({item.name for item in coverage}) == 10
 
 
-def test_only_five_families_are_currently_synthetic_prototypes():
+def test_all_ten_families_have_synthetic_metadata_scenarios():
     summary = summarize_threat_coverage()
     assert summary == {
         "total": 10,
-        "synthetic_prototype": 5,
-        "planned": 5,
+        "synthetic_prototype": 10,
+        "planned": 0,
     }
 
 
@@ -33,12 +33,15 @@ def test_prototype_entries_reference_existing_synthetic_scenarios():
         "dns_resolver_change",
         "unknown_wifi_access_point",
         "certificate_validation_failure",
+        "llmnr_nbns_mdns_anomaly",
+        "smb_relay_indicator",
+        "bgp_route_anomaly",
+        "unauthorized_traffic_exposure",
+        "session_integrity_anomaly",
     }
 
 
-def test_planned_entries_do_not_claim_a_synthetic_detector():
-    planned = [item for item in THREAT_COVERAGE if item.status == "planned"]
-    assert len(planned) == 5
-    assert all(item.synthetic_scenario is None for item in planned)
-    assert all(item.required_defensive_evidence for item in planned)
-    assert all(item.limitation for item in planned)
+def test_every_family_has_defensive_evidence_and_explicit_limitations():
+    assert all(item.synthetic_scenario for item in THREAT_COVERAGE)
+    assert all(item.required_defensive_evidence for item in THREAT_COVERAGE)
+    assert all(item.limitation for item in THREAT_COVERAGE)
