@@ -61,6 +61,11 @@ def test_scenario_metrics_cover_all_synthetic_scenarios_and_reconcile():
         "dns_resolver_change",
         "unknown_wifi_access_point",
         "certificate_validation_failure",
+        "llmnr_nbns_mdns_anomaly",
+        "smb_relay_indicator",
+        "bgp_route_anomaly",
+        "unauthorized_traffic_exposure",
+        "session_integrity_anomaly",
     }
     assert sum(item.sample_count for item in grouped.values()) == len(samples)
     assert sum(item.true_positive for item in grouped.values()) == (
