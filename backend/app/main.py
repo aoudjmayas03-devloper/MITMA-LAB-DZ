@@ -1,7 +1,9 @@
 """MITMA LAB DZ API entry point."""
 from dataclasses import asdict
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from .ai_engine import AIAnalysisResult, SyntheticTelemetryWindow, analyze_synthetic_window
 from .ai_evaluation import (
@@ -81,4 +83,15 @@ def synthetic_evaluation_report() -> SyntheticEvaluationReport:
         by_scenario=by_scenario,
         threshold_sweep=threshold_sweep,
         **report,
+    )
+
+
+# The public dashboard consumes only the synthetic demonstration endpoints
+# above. Administrator routes are intentionally not mounted here.
+FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
+if FRONTEND_DIR.is_dir():
+    app.mount(
+        "/",
+        StaticFiles(directory=FRONTEND_DIR, html=True),
+        name="research-dashboard",
     )
