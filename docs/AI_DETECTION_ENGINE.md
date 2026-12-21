@@ -180,4 +180,4 @@ migration installs database triggers that reject UPDATE and DELETE statements.
 The migration must be applied before using this table in a deployed database.
 This is tamper-resistance, not protection against a database superuser or
 backup-level replacement; use separately controlled backups and external audit
-retention for stronger evidence. No API route exposes this registry.
+retention for stronger evidence. The persistence layer also compares two stored experiments only after re-verifying both reports and confirming the exact same dataset, version, split fingerprint, holdout count, and review threshold. No API route exposes this registry.
