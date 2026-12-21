@@ -15,6 +15,7 @@ from typing import Literal
 from pydantic import ValidationError
 
 from .ai_dataset_contract import GovernedDatasetRecord, validate_governed_records
+from .ai_dataset_quality import DatasetQualityReport, audit_governed_dataset
 
 
 MAX_SOURCE_BYTES = 5 * 1024 * 1024
@@ -157,8 +158,62 @@ def load_governed_csv(source_text: str) -> LoadedGovernedDataset:
     return _validate_rows(rows, "csv", sha256(encoded).hexdigest())
 
 
+@dataclass(frozen=True)
+class DatasetAdmissionReport:
+    """Combined import provenance and quality findings for human triage."""
+
+    dataset_version: str
+    source_format: Literal["jsonl", "csv"]
+    source_sha256: str
+    record_count: int
+    quality: DatasetQualityReport
+
+    @property
+    def ready_for_human_review(self) -> bool:
+        """Structural readiness only; never an automatic training approval."""
+        return self.quality.ready_for_human_review
+
+    def to_dict(self) -> dict:
+        """Return a JSON-compatible, deterministic report representation."""
+        return {
+            "dataset_version": self.dataset_version,
+            "source_format": self.source_format,
+            "source_sha256": self.source_sha256,
+            "record_count": self.record_count,
+            "ready_for_human_review": self.ready_for_human_review,
+            "quality": {
+                "sample_count": self.quality.sample_count,
+                "label_counts": dict(sorted(self.quality.label_counts.items())),
+                "scenario_counts": dict(sorted(self.quality.scenario_counts.items())),
+                "unreviewed_count": self.quality.unreviewed_count,
+                "uncertain_count": self.quality.uncertain_count,
+                "conflicting_evidence_refs": list(self.quality.conflicting_evidence_refs),
+                "class_imbalance_ratio": self.quality.class_imbalance_ratio,
+                "warnings": list(self.quality.warnings),
+            },
+        }
+
+
+def build_dataset_admission_report(
+    dataset: LoadedGovernedDataset,
+) -> DatasetAdmissionReport:
+    """Audit an imported dataset without modifying or silently dropping rows."""
+    if not isinstance(dataset, LoadedGovernedDataset):
+        raise ValueError("a validated LoadedGovernedDataset is required")
+    quality = audit_governed_dataset(dataset.records)
+    return DatasetAdmissionReport(
+        dataset_version=dataset.dataset_version,
+        source_format=dataset.source_format,
+        source_sha256=dataset.source_sha256,
+        record_count=dataset.record_count,
+        quality=quality,
+    )
+
+
 __all__ = [
     "LoadedGovernedDataset",
+    "DatasetAdmissionReport",
+    "build_dataset_admission_report",
     "load_governed_jsonl",
     "load_governed_csv",
     "MAX_SOURCE_BYTES",
