@@ -284,6 +284,22 @@ python train_ai.py --input ./authorized-metadata.jsonl --format jsonl --dataset-
 
 Use `--format csv` for the exact governed CSV schema. Input must be a locally available, explicitly authorized metadata dataset. The authorization reference is provenance supplied by the dataset owner; the program cannot independently verify legal permission. The generated report always marks the run as research-only and `operationally_validated: false`. Do not train on live network captures, packet payloads, credentials, tokens, or personal data.
 
+
+## Integrity-checked model artifact
+
+The offline trainer can now write a separate JSON model artifact through `backend/app/ai_model_artifact.py`. The artifact contains only the four allow-listed feature names, normalization parameters, logistic weights, bias, and aggregate training counts. It uses strict JSON rather than pickle, rejects duplicate keys, unsupported schemas, non-finite values, invalid dimensions, and modified content. Loading reconstructs numeric parameters only; it does not execute serialized code.
+
+The artifact is explicitly marked `operationally_validated: false`. Its SHA-256 digest detects accidental changes but is not a digital signature and does not establish who created the file. Keep artifacts in controlled local storage and do not treat a valid digest as model approval.
+
+The training command writes both an aggregate report and a model artifact by default:
+
+```bash
+cd backend
+python train_ai.py --input ./authorized-metadata.jsonl --format jsonl --dataset-id lab-study-01 --output ./research-report.json --model-output ./research-model.json
+```
+
+The model artifact is a research output only. It is not loaded by the public dashboard or used for production decisions. No live network telemetry, payloads, credentials, tokens, or personal data are accepted by this workflow.
+
 ## Public synthetic research dashboard
 
 The `frontend/` directory contains a lightweight, same-origin research
