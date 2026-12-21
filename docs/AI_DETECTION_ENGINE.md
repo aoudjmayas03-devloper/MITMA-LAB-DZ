@@ -219,7 +219,7 @@ audit event.
 
 The `list_research_audit_as_admin` service requires a trusted server-side
 `AdminPrincipal`, checks the `audit.read` permission, applies a tenant filter
-in the database query, and bounds pagination. It returns only event metadata
+in the database query, and bounds pagination. The `list_research_audit_for_session` adapter first validates the opaque server-side administrator session and reloads current role and permission grants from the database before invoking that reader. It returns only event metadata
 and does not expose report contents. The service has no HTTP route enabled;
 authentication, session validation, Origin/CSRF checks for mutations, and
 transaction ownership remain responsibilities of the future HTTP boundary.
