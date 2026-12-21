@@ -44,6 +44,7 @@ def main(argv: list[str] | None = None) -> int:
             review_threshold=args.threshold,
         )
         args.output.write_text(result.exported_report.json_text + "\n", encoding="utf-8")
+        model_digest = save_model_artifact(result.model, args.model_output)
     except (OSError, UnicodeError, ValueError) as exc:
         print(f"Training stopped safely: {exc}", file=sys.stderr)
         return 2
