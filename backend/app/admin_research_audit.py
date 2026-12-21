@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .admin_rbac import AdminPrincipal, authorize_admin_action
+from .admin_sessions import validate_admin_session
 from .persistence import AIResearchExperimentAudit
 
 
@@ -82,8 +83,34 @@ def list_research_audit_as_admin(
     )
 
 
+
+def list_research_audit_for_session(
+    session: Session,
+    *,
+    bearer_token: str,
+    limit: int = 50,
+    offset: int = 0,
+    now: datetime | None = None,
+) -> ResearchAuditReadResult:
+    """Validate a server-side admin session before reading tenant audit events."""
+    if not isinstance(session, Session):
+        raise ValueError("a SQLAlchemy session is required")
+    validation = validate_admin_session(
+        session, bearer_token=bearer_token, now=now
+    )
+    if not validation.valid or validation.principal is None:
+        return ResearchAuditReadResult(False, validation.reason, ())
+    return list_research_audit_as_admin(
+        session,
+        principal=validation.principal,
+        limit=limit,
+        offset=offset,
+    )
+
+
 __all__ = [
     "ResearchAuditEventView",
     "ResearchAuditReadResult",
     "list_research_audit_as_admin",
+    "list_research_audit_for_session",
 ]
