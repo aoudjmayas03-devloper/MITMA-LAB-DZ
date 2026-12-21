@@ -79,6 +79,42 @@ def load_verified_experiment(
     return record, envelope_report
 
 
+
+def list_verified_experiments(
+    session: Session,
+    *,
+    limit: int = 50,
+    offset: int = 0,
+) -> tuple[tuple[AIResearchExperiment, dict], ...]:
+    """Return a bounded, newest-first page, verifying every report before return."""
+    if not isinstance(session, Session):
+        raise ValueError("a SQLAlchemy session is required")
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
+        raise ValueError("limit must be an integer from 1 to 100")
+    if isinstance(offset, bool) or not isinstance(offset, int) or not 0 <= offset <= 1000000:
+        raise ValueError("offset must be a non-negative integer no greater than 1000000")
+
+    records = session.scalars(
+        select(AIResearchExperiment)
+        .order_by(
+            AIResearchExperiment.created_at.desc(),
+            AIResearchExperiment.id.desc(),
+        )
+        .limit(limit)
+        .offset(offset)
+    ).all()
+
+    verified: list[tuple[AIResearchExperiment, dict]] = []
+    for record in records:
+        report = verify_research_report_export(record.report_json)
+        import json
+        envelope = json.loads(record.report_json)
+        if envelope.get("report_sha256") != record.report_sha256:
+            raise ValueError("stored report digest does not match database metadata")
+        verified.append((record, report))
+    return tuple(verified)
+
+
 def compare_persisted_experiments(
     session: Session,
     *,
@@ -134,5 +170,6 @@ def _reject_experiment_delete(_mapper, _connection, _target) -> None:
 __all__ = [
     "persist_verified_experiment",
     "load_verified_experiment",
+    "list_verified_experiments",
     "compare_persisted_experiments",
 ]
