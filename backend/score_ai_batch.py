@@ -28,10 +28,10 @@ def _load_rows(path: Path):
         raise ValueError("input file exceeds the 5 MiB limit")
     with path.open("r", encoding="utf-8") as stream:
         for line_number, line in enumerate(stream, start=1):
-            if not line.strip():
-                continue
             if line_number > MAX_ROWS:
                 raise ValueError(f"input exceeds the {MAX_ROWS}-line limit")
+            if not line.strip():
+                continue
             try:
                 raw = json.loads(
                     line,
