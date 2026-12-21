@@ -53,6 +53,8 @@ def test_audit_flags_uncertain_unreviewed_and_conflicting_labels():
     assert report.uncertain_count == 1
     assert report.conflicting_evidence_refs == ("same-evidence",)
     assert not report.ready_for_human_review
+    # Dataset diagnostics must never grant training eligibility, even on failure paths.
+    assert report.training_eligible is False
     assert len(report.warnings) == 3
 
 
