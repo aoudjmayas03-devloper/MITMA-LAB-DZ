@@ -76,6 +76,18 @@ def test_scenario_metrics_cover_all_synthetic_scenarios_and_reconcile():
     assert sum(item.false_positive for item in grouped.values()) == (
         evaluate_synthetic_dataset(samples).false_positive
     )
+    assert sum(item.true_negative for item in grouped.values()) == (
+        evaluate_synthetic_dataset(samples).true_negative
+    )
+    assert sum(item.false_negative for item in grouped.values()) == (
+        evaluate_synthetic_dataset(samples).false_negative
+    )
+    assert sum(item.actual_positive_count for item in grouped.values()) == (
+        evaluate_synthetic_dataset(samples).actual_positive_count
+    )
+    assert sum(item.actual_negative_count for item in grouped.values()) == (
+        evaluate_synthetic_dataset(samples).actual_negative_count
+    )
 
 
 def test_scenario_metrics_reject_empty_dataset():
