@@ -338,3 +338,24 @@ The input JSON must contain exactly the four permitted fields:
 model artifacts, and out-of-range values are rejected. This is a local
 research utility only; it is not connected to live traffic, a public API, or
 the dashboard.
+
+
+## Aggregate-only offline batch scoring
+
+For a bounded local JSON Lines file, `backend/score_ai_batch.py` loads the
+integrity-checked model artifact and emits aggregate metrics only. It never
+prints individual rows or identifiers. The input is capped at 5 MiB and 10,000
+lines, and each line must contain exactly the four allow-listed numeric
+metadata fields accepted by `PrivacyMinimizedFeatures`.
+
+Run from `backend/`:
+
+```bash
+python score_ai_batch.py --model ./ai-research-model.json --input ./metadata-batch.jsonl --threshold 0.5
+```
+
+The output includes the row count, fraction suggested for human review, and
+aggregate research-score summaries. It is not an attack probability, a
+production alert, or an instruction to block traffic. No live network access,
+packet capture, payload inspection, credential collection, or automatic
+response is involved.
