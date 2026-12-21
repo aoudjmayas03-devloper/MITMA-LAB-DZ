@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from sqlalchemy import event, select
 from sqlalchemy.orm import Session
@@ -17,6 +17,7 @@ def persist_verified_experiment(
     experiment_id: str,
     exported_report: ExportedResearchReport,
     recorded_by_ref: str,
+    tenant_id: UUID | None = None,
 ) -> AIResearchExperiment:
     """Persist one verified aggregate report; caller owns transaction commit."""
     if not isinstance(session, Session):
@@ -27,6 +28,8 @@ def persist_verified_experiment(
         raise ValueError("recorded_by_ref must contain 1 to 120 characters")
     if not isinstance(exported_report, ExportedResearchReport):
         raise ValueError("a validated exported research report is required")
+    if tenant_id is not None and not isinstance(tenant_id, UUID):
+        raise ValueError("tenant_id must be a UUID when provided")
 
     verify_research_report_export(exported_report.json_text)
     import json
@@ -56,6 +59,7 @@ def persist_verified_experiment(
     session.add(
         AIResearchExperimentAudit(
             id=uuid4(),
+            tenant_id=tenant_id,
             experiment_id=experiment_id,
             action="created",
             report_sha256=exported_report.report_sha256,
