@@ -250,3 +250,20 @@ the secure session cookie only after this service succeeds, clear the binding
 cookie, apply exact redirect allowlists, and implement logout and CSRF
 protection. A fake OIDC client in tests verifies orchestration order and replay
 handling; it is not evidence of a live identity-provider integration.
+
+
+## Administrator OIDC deployment configuration
+
+`load_oidc_runtime_settings` reads the issuer, client ID, confidential client
+secret, exact callback URL, exact post-login redirect allowlist, exact browser
+Origin allowlist, and PKCE encryption key from deployment environment
+variables. It fails closed when any required value is missing or malformed.
+Production and staging require HTTPS; plain HTTP is permitted only for
+loopback development URLs. Wildcards, duplicate allowlist entries, and
+non-origin browser URLs are rejected. Secret fields are excluded from the
+settings representation.
+
+The example environment file contains placeholders only. Operators must
+provision a confidential client and store real secrets in the deployment
+secret manager. Configuration loading does not enable admin routes, and no
+live identity-provider configuration has been supplied or verified yet.
