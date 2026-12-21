@@ -79,7 +79,7 @@ def test_cli_rejects_non_finite_threshold(tmp_path, monkeypatch, capsys):
             "corroborating_signal_count": 2,
             "repeated_observations": 3,
             "baseline_sample_count": 20,
-        }) + "\\n",
+        }) + "\n",
         encoding="utf-8",
     )
 
