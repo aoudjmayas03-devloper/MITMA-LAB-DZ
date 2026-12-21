@@ -101,10 +101,14 @@ def test_training_rejects_single_class_and_bad_hyperparameters():
         train_logistic_baseline(one_class)
     with pytest.raises(ValueError, match="learning_rate"):
         train_logistic_baseline(split, learning_rate=0)
+    with pytest.raises(ValueError, match="learning_rate"):
+        train_logistic_baseline(split, learning_rate=True)
     with pytest.raises(ValueError, match="iterations"):
         train_logistic_baseline(split, iterations=2)
     with pytest.raises(ValueError, match="l2_penalty"):
         train_logistic_baseline(split, l2_penalty=float("nan"))
+    with pytest.raises(ValueError, match="l2_penalty"):
+        train_logistic_baseline(split, l2_penalty=False)
 
 
 def test_evaluation_rejects_invalid_threshold_and_empty_partition():
