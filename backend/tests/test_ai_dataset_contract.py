@@ -113,3 +113,14 @@ def test_dataset_slice_rejects_empty_and_duplicate_ids():
 def test_governed_contract_accepts_all_ten_documented_scenario_labels(scenario):
     record = GovernedDatasetRecord.model_validate(valid_record(scenario=scenario))
     assert record.scenario == scenario
+
+
+
+@pytest.mark.parametrize(
+    "field",
+    ["label_evidence_ref", "authorization_record_ref"],
+)
+@pytest.mark.parametrize("blank_value", ["", "   ", "\\t\\n"])
+def test_governed_record_rejects_blank_provenance_references(field, blank_value):
+    with pytest.raises(ValidationError, match="must not be blank"):
+        GovernedDatasetRecord.model_validate(valid_record(**{field: blank_value}))
