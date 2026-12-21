@@ -193,3 +193,17 @@ is a repository/service function only: no unauthenticated HTTP endpoint is
 enabled. Database-level tampering or privileged backup replacement remains
 outside the protection offered by application checksums and append-only
 triggers; this is not a cryptographically signed audit log.
+
+
+### Append-only experiment audit events
+
+Migration `0013_ai_research_experiment_audit` adds a separate append-only
+lifecycle audit table. Creating a verified experiment writes a `created`
+event in the same SQL transaction, containing only the experiment ID, report
+digest, actor reference supplied by the caller, action, and timestamp. If the
+transaction rolls back, both records roll back. SQLite and PostgreSQL triggers
+reject UPDATE and DELETE. The actor reference is attribution metadata only:
+this service does not authenticate that identity. A trusted authorization
+boundary must validate the actor before calling the persistence function.
+The audit is not digitally signed and cannot protect against privileged
+database/backup replacement. No HTTP route exposes it.
