@@ -42,6 +42,24 @@ def build_synthetic_evaluation_report(
     threshold_metrics = evaluate_threshold_sweep(samples)
     return {
         "report_type": "synthetic_fixture_engineering_evaluation",
+        "report_schema_version": 1,
+        "generator": {
+            "name": "mitm_lab_dz.synthetic_fixture_builder",
+            "scope": "deterministic_defensive_software_test_fixtures",
+        },
+        "reproducibility": {
+            "fingerprint_algorithm": "sha256",
+            "canonicalization": "sorted_sample_id_json_sorted_keys_compact_separators_utf8",
+            "fingerprint_covers": [
+                "sample_id",
+                "expected_label",
+                "scenario",
+                "baseline_sample_count",
+                "deviation_score",
+                "corroborating_signal_count",
+                "repeated_observations",
+            ],
+        },
         "dataset": {
             "kind": "generated_synthetic_only",
             "seed": seed,
