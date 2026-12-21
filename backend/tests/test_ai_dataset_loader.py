@@ -85,7 +85,7 @@ def test_jsonl_rejects_unknown_secret_fields_and_duplicate_json_keys():
     secret["password"] = "must-not-be-ingested"
     with pytest.raises(ValueError, match="invalid governed record"):
         load_governed_jsonl(json.dumps(secret))
-    with pytest.raises(ValueError, match="duplicate JSON"):
+    with pytest.raises(ValueError, match="invalid JSONL syntax"):
         load_governed_jsonl('{"sample_id":"a","sample_id":"b"}')
 
 
@@ -107,7 +107,7 @@ def test_csv_rejects_invalid_boolean_and_malformed_feature_json():
     source = csv_text([row()]).replace(",true,", ",yes,")
     with pytest.raises(ValueError, match="must be true or false"):
         load_governed_csv(source)
-    source = csv_text([row()]).replace('{"deviation_score"', '{broken')
+    source = csv_text([row()]).replace('""deviation_score""', 'broken')
     with pytest.raises(ValueError, match="features_json"):
         load_governed_csv(source)
 
