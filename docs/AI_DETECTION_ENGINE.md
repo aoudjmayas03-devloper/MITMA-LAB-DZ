@@ -167,3 +167,17 @@ logistic baseline and transparent weighted rule on that shared holdout. This is
 an in-memory immutable registry prototype, not persistent storage, a signed
 audit log, or proof that source evidence is truthful. Research results remain
 non-operational and must not be presented as field detection accuracy.
+
+
+## Persistent experiment records
+
+The experiment registry now has a SQLAlchemy persistence layer and migration
+`0012_ai_research_experiments`. It stores only the verified aggregate JSON
+report, its SHA-256 digest, a unique experiment ID, a non-secret actor reference,
+and a creation timestamp. Reads re-verify the report digest. Duplicate IDs and
+digests are rejected. ORM updates/deletes are blocked, and the PostgreSQL
+migration installs database triggers that reject UPDATE and DELETE statements.
+The migration must be applied before using this table in a deployed database.
+This is tamper-resistance, not protection against a database superuser or
+backup-level replacement; use separately controlled backups and external audit
+retention for stronger evidence. No API route exposes this registry.
