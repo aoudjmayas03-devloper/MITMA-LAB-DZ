@@ -138,3 +138,24 @@ def test_unified_report_rejects_dataset_version_mismatch():
     )
     with pytest.raises(ValueError, match="dataset version"):
         build_ai_research_evaluation_report(model=model, split=changed, manifest=manifest)
+
+
+
+def test_unified_report_rejects_non_finite_model_parameters():
+    split = fixture()
+    model = train_logistic_baseline(split)
+    malformed = replace(model, weights=(float("nan"),) + model.weights[1:])
+    with pytest.raises(ValueError, match="model parameters"):
+        build_ai_research_evaluation_report(
+            model=malformed, split=split, manifest=manifest_for(split)
+        )
+
+
+def test_unified_report_rejects_model_feature_shape_mismatch():
+    split = fixture()
+    model = train_logistic_baseline(split)
+    malformed = replace(model, weights=model.weights[:-1])
+    with pytest.raises(ValueError, match="model parameters"):
+        build_ai_research_evaluation_report(
+            model=malformed, split=split, manifest=manifest_for(split)
+        )
