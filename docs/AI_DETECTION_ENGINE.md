@@ -228,3 +228,25 @@ A caller-supplied actor reference remains attribution metadata, not proof of
 identity. The trusted authentication layer must construct the principal and
 supply tenant attribution. Legacy unscoped rows are not made visible to any
 tenant administrator.
+
+
+## End-to-end administrator OIDC callback orchestration
+
+The route-free `complete_admin_oidc_login` service composes the existing
+transaction store, Authlib verification adapter, pre-provisioned tenant identity
+lookup, and opaque administrator session service. It uses a dedicated
+request-scoped SQLAlchemy session and explicitly owns its commit boundaries.
+
+The one-time state transaction is committed as consumed before the external
+identity-provider exchange. Therefore a failed token exchange or invalid
+identity cannot make the same callback state reusable. A new administrator
+session is committed only after Authlib returns verified identity claims and
+the issuer/subject pair maps to an active administrator provisioned in that
+same tenant. Unknown identities receive no session.
+
+The service is deliberately route-free. A future HTTP boundary must still
+validate callback parameters, use the host-only browser-binding cookie, set
+the secure session cookie only after this service succeeds, clear the binding
+cookie, apply exact redirect allowlists, and implement logout and CSRF
+protection. A fake OIDC client in tests verifies orchestration order and replay
+handling; it is not evidence of a live identity-provider integration.
