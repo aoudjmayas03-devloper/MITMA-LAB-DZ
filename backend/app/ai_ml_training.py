@@ -156,6 +156,17 @@ def predict_incident_score(model: LogisticModel, record: GovernedDatasetRecord) 
     return round(score, 8)
 
 
+def _validate_review_threshold(review_threshold: float) -> None:
+    """Require a real finite numeric threshold; bool is not a threshold."""
+    if (
+        isinstance(review_threshold, bool)
+        or not isinstance(review_threshold, (int, float))
+        or not math.isfinite(review_threshold)
+        or not 0.0 <= review_threshold <= 1.0
+    ):
+        raise ValueError("review_threshold must be a finite number between 0 and 1")
+
+
 def evaluate_logistic_baseline(
     model: LogisticModel,
     records: Sequence[GovernedDatasetRecord],
@@ -163,8 +174,7 @@ def evaluate_logistic_baseline(
     review_threshold: float = 0.5,
 ) -> ClassificationMetrics:
     """Evaluate a frozen model on one supplied partition; never refit it."""
-    if not math.isfinite(review_threshold) or not 0.0 <= review_threshold <= 1.0:
-        raise ValueError("review_threshold must be finite and between 0 and 1")
+    _validate_review_threshold(review_threshold)
     rows, excluded = _confirmed(records)
     tp = fp = tn = fn = 0
     for row in rows:
