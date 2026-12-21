@@ -1,8 +1,11 @@
+from dataclasses import replace
+
 import pytest
 
 from app.ai_dataset_contract import GovernedDatasetRecord
 from app.ai_dataset_split import DatasetSplit
 from app.ai_ml_training import (
+    LogisticModel,
     evaluate_logistic_baseline,
     evaluate_weighted_rule_baseline,
     compare_baselines_on_holdout,
@@ -186,3 +189,31 @@ def test_validation_evaluation_rejects_reused_sample_ids_across_partitions():
     model = train_logistic_baseline(split)
     with pytest.raises(ValueError, match="sample IDs"):
         evaluate_validation_and_holdout(model, leaking)
+
+
+
+def test_prediction_rejects_malformed_model_dimensions_and_nonfinite_parameters():
+    split = fixture()
+    model = train_logistic_baseline(split)
+    short_weights = replace(model, weights=model.weights[:-1])
+    with pytest.raises(ValueError, match="dimensions"):
+        predict_incident_score(short_weights, split.holdout[0])
+
+    nonfinite_scale = replace(model, scales=(float("nan"), *model.scales[1:]))
+    with pytest.raises(ValueError, match="finite numeric"):
+        predict_incident_score(nonfinite_scale, split.holdout[0])
+
+    zero_scale = replace(model, scales=(0.0, *model.scales[1:]))
+    with pytest.raises(ValueError, match="greater than zero"):
+        predict_incident_score(zero_scale, split.holdout[0])
+
+
+def test_training_rejects_environment_leakage_before_fitting():
+    split = fixture()
+    leaking = DatasetSplit(
+        train=split.train,
+        validation=(row("v3", "confirmed_benign", "train-a", 0.08, 0, 1),),
+        holdout=split.holdout,
+    )
+    with pytest.raises(ValueError, match="environment groups"):
+        train_logistic_baseline(leaking)
