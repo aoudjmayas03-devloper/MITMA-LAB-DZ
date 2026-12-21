@@ -131,6 +131,7 @@ Project documentation will progressively be available in Arabic, French, and Eng
   references and caller-supplied actor attribution only; authentication and
   HTTP exposure are deliberately not implied.
 
+- End-to-end administrator OIDC callback service: consumes state before provider exchange, verifies identity through the Authlib adapter, and creates a session only for an active pre-provisioned tenant administrator. It remains route-free pending HTTP boundary review.
 - Tenant-scoped research audit reader: requires the `audit.read` permission,
   filters events by the authenticated administrator's tenant, and excludes
   historical unscoped events rather than guessing their ownership. No HTTP
