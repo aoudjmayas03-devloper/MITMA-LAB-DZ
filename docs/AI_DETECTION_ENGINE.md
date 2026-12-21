@@ -181,3 +181,15 @@ The migration must be applied before using this table in a deployed database.
 This is tamper-resistance, not protection against a database superuser or
 backup-level replacement; use separately controlled backups and external audit
 retention for stronger evidence. The persistence layer also compares two stored experiments only after re-verifying both reports and confirming the exact same dataset, version, split fingerprint, holdout count, and review threshold. No API route exposes this registry.
+
+
+### Verified experiment history
+
+The persistence adapter also provides bounded, newest-first pagination for the
+research experiment history. Each returned report is re-verified against its
+stored SHA-256 digest before it is exposed to the caller. Page size is capped
+at 100 and offsets are bounded to avoid unbounded history reads. The listing
+is a repository/service function only: no unauthenticated HTTP endpoint is
+enabled. Database-level tampering or privileged backup replacement remains
+outside the protection offered by application checksums and append-only
+triggers; this is not a cryptographically signed audit log.
