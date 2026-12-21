@@ -115,3 +115,5 @@ Project documentation will progressively be available in Arabic, French, and Eng
 
 
 - Unified offline research evaluation report: combines validation and paired holdout metrics with manifest fingerprints; aggregate-only and explicitly not operationally validated.
+
+- Deterministic JSON research-report export with SHA-256 integrity verification (checksum only, not a digital signature).
