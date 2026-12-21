@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 from typing import Iterable
 
 from .ai_engine import analyze_synthetic_window
@@ -22,12 +23,22 @@ class BinaryEvaluation:
     f1_score: float
 
 
+def _validate_review_threshold(review_threshold: float) -> None:
+    """Reject booleans and non-finite/non-numeric review thresholds."""
+    if (
+        isinstance(review_threshold, bool)
+        or not isinstance(review_threshold, (int, float))
+        or not math.isfinite(review_threshold)
+        or not 0.0 <= review_threshold <= 1.0
+    ):
+        raise ValueError("review_threshold must be a finite number between 0 and 1")
+
+
 def evaluate_synthetic_dataset(
     samples: Iterable[LabeledSyntheticSample], *, review_threshold: float = 0.35
 ) -> BinaryEvaluation:
     """Evaluate review-threshold decisions; metrics describe only supplied data."""
-    if not 0.0 <= review_threshold <= 1.0:
-        raise ValueError("review_threshold must be between 0.0 and 1.0")
+    _validate_review_threshold(review_threshold)
 
     rows = list(samples)
     if not rows:
@@ -97,8 +108,14 @@ def evaluate_threshold_sweep(
         raise ValueError("at least one labelled sample is required")
     if not thresholds:
         raise ValueError("at least one threshold is required")
-    if any(not 0.0 <= threshold <= 1.0 for threshold in thresholds):
-        raise ValueError("all thresholds must be between 0.0 and 1.0")
+    if any(
+        isinstance(threshold, bool)
+        or not isinstance(threshold, (int, float))
+        or not math.isfinite(threshold)
+        or not 0.0 <= threshold <= 1.0
+        for threshold in thresholds
+    ):
+        raise ValueError("all thresholds must be finite numbers between 0.0 and 1.0")
     if len(set(thresholds)) != len(thresholds):
         raise ValueError("thresholds must be unique")
     return {
