@@ -71,8 +71,8 @@ def test_comparison_requires_distinct_experiments():
 def test_comparison_rejects_different_holdout_context():
     exported = _export()
     # Change only the dataset identity to prove cross-dataset comparisons fail.
-    from test_ai_research_report import make_alternate_report
-    other = export_research_report(make_alternate_report())
+    from dataclasses import replace
+    other = export_research_report(replace(build_report(), dataset_id="other-dataset"))
     registry, _ = record_experiment(
         ExperimentRegistry(), experiment_id="exp-001",
         exported_report=exported, recorded_by_ref="researcher-1",
