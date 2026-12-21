@@ -199,6 +199,29 @@ def evaluate_logistic_baseline(
     )
 
 
+
+def _validate_partition_isolation(split: DatasetSplit) -> None:
+    """Reject reused samples or environment/time groups across partitions."""
+    seen_samples: set[str] = set()
+    environment_owner: dict[str, str] = {}
+    window_owner: dict[str, str] = {}
+    for partition_name, records in split.as_dict().items():
+        for record in records:
+            if record.sample_id in seen_samples:
+                raise ValueError("sample IDs must not cross dataset partitions")
+            seen_samples.add(record.sample_id)
+            previous_environment = environment_owner.setdefault(
+                record.environment_ref, partition_name
+            )
+            if previous_environment != partition_name:
+                raise ValueError("environment groups must not cross dataset partitions")
+            previous_window = window_owner.setdefault(
+                record.time_window_ref, partition_name
+            )
+            if previous_window != partition_name:
+                raise ValueError("time-window groups must not cross dataset partitions")
+
+
 def evaluate_validation_and_holdout(
     model: LogisticModel,
     split: DatasetSplit,
@@ -206,6 +229,7 @@ def evaluate_validation_and_holdout(
     review_threshold: float = 0.5,
 ) -> tuple[ClassificationMetrics, ClassificationMetrics]:
     """Score validation and holdout separately with one frozen threshold."""
+    _validate_partition_isolation(split)
     validation = evaluate_logistic_baseline(
         model, split.validation, review_threshold=review_threshold
     )
@@ -295,6 +319,7 @@ def compare_baselines_on_holdout(
     review_threshold: float = 0.5,
 ) -> BaselineComparison:
     """Compare frozen logistic and weighted-rule scores on the same holdout."""
+    _validate_partition_isolation(split)
     logistic = evaluate_logistic_baseline(
         model, split.holdout, review_threshold=review_threshold
     )
