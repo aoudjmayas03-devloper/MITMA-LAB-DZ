@@ -34,6 +34,32 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _result_payload(result) -> dict:
+    return {
+        "research_score": result.research_score,
+        "review_recommended": result.review_recommended,
+        "review_threshold": result.threshold,
+        "operationally_validated": False,
+        "interpretation": (
+            "research review score only; not an attack probability or "
+            "production detection result"
+        ),
+        "explanation": {
+            "space": "standardized_logit",
+            "feature_contributions": [
+                {"feature": name, "contribution": value}
+                for name, value in result.feature_contributions
+            ],
+            "bias_contribution": result.bias_contribution,
+            "note": (
+                "Signed arithmetic contributions before the sigmoid; "
+                "not probability points, causal explanations, or proof "
+                "that an indicator caused an incident."
+            ),
+        },
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
@@ -53,16 +79,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Scoring stopped safely: {exc}", file=sys.stderr)
         return 2
 
-    print(json.dumps({
-        "research_score": result.research_score,
-        "review_recommended": result.review_recommended,
-        "review_threshold": result.threshold,
-        "operationally_validated": False,
-        "interpretation": (
-            "research review score only; not an attack probability or "
-            "production detection result"
-        ),
-    }, sort_keys=True, indent=2))
+    print(json.dumps(_result_payload(result), sort_keys=True, indent=2))
     return 0
 
 
