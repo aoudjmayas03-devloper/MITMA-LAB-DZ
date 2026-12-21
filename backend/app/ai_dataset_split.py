@@ -94,7 +94,12 @@ def split_governed_dataset(
     for index, record in enumerate(records):
         components.setdefault(find(index), []).append(record)
 
-    groups = list(components.values())
+    # Canonicalize row order inside each connected component so the returned
+    # partitions are reproducible even when the input records are reordered.
+    groups = [
+        sorted(group, key=lambda record: record.sample_id)
+        for group in components.values()
+    ]
     if len(groups) < 3:
         raise ValueError(
             "at least three independent environment/time groups are required"
