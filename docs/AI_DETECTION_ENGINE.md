@@ -331,6 +331,12 @@ model artifact with the governed training workflow:
 python score_ai.py --model ./ai-research-model.json --input ./metadata-features.json --threshold 0.5
 ```
 
+The CLI output also includes an `explanation` object with one signed
+contribution per feature and the model bias. These values are in standardized
+logit space before the sigmoid transform; they are not probability points or
+causal explanations. The command does not print raw network data or collect
+telemetry.
+
 The input JSON must contain exactly the four permitted fields:
 `deviation_score` (0–1), `corroborating_signal_count` (0–100),
 `repeated_observations` (0–10000), and `baseline_sample_count`
