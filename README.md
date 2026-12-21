@@ -77,6 +77,7 @@ pytest -q backend/tests
 - `POST /api/v1/analysis/preview` — evaluates a synthetic, non-operational indicator record using transparent demonstration rules.
 - `POST /api/v1/ai/analyze-synthetic` — experimental explainable anomaly scoring for a bounded synthetic feature summary. Returns a score, evidence-quality confidence, an itemized score breakdown, reasons, and limitations. It does not inspect live network traffic.
 - `GET /api/v1/ai/evaluation-synthetic` — returns reproducible global, per-scenario, and six-point threshold-sweep metrics for 100 built-in synthetic samples only.
+- `GET /api/v1/ai/research-model` — publishes the defensive research model card: implemented offline logistic-regression baseline, its four allow-listed metadata inputs, dataset admission gates, and explicit non-operational status. It does not load or claim to provide a trained field model.
 
 ### AI engine status
 
