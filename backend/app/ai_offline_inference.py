@@ -19,6 +19,9 @@ class OfflineResearchScore:
     research_score: float
     review_recommended: bool
     threshold: float
+    # Signed contributions are in logit space, not probability points.
+    feature_contributions: tuple[tuple[str, float], ...]
+    bias_contribution: float
     operationally_validated: bool = False
 
 
@@ -75,14 +78,19 @@ def score_metadata_features(
         (value - model.means[index]) / model.scales[index]
         for index, value in enumerate(raw)
     )
-    score = round(
-        _sigmoid(sum(weight * value for weight, value in zip(model.weights, transformed)) + model.bias),
-        8,
+    contributions = tuple(
+        (FEATURE_NAMES[index], round(model.weights[index] * transformed[index], 8))
+        for index in range(len(FEATURE_NAMES))
     )
+    bias_contribution = round(model.bias, 8)
+    logit = sum(value for _, value in contributions) + bias_contribution
+    score = round(_sigmoid(logit), 8)
     return OfflineResearchScore(
         research_score=score,
         review_recommended=score >= review_threshold,
         threshold=float(review_threshold),
+        feature_contributions=contributions,
+        bias_contribution=bias_contribution,
     )
 
 
