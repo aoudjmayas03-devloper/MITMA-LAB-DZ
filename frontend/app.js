@@ -14,9 +14,10 @@ const scenarioNames = {
 const pct = (v) => (Number(v) * 100).toFixed(1) + "%";
 
 async function loadOverview() {
-  const [health, evaluation] = await Promise.all([
+  const [health, evaluation, model] = await Promise.all([
     fetch("/health").then((r) => { if (!r.ok) throw new Error("API indisponible"); return r.json(); }),
-    fetch("/api/v1/ai/evaluation-synthetic").then((r) => { if (!r.ok) throw new Error("Évaluation indisponible"); return r.json(); })
+    fetch("/api/v1/ai/evaluation-synthetic").then((r) => { if (!r.ok) throw new Error("Évaluation indisponible"); return r.json(); }),
+    fetch("/api/v1/ai/research-model").then((r) => { if (!r.ok) throw new Error("Fiche du modèle indisponible"); return r.json(); })
   ]);
   $("api-status").textContent = health.status === "ok" ? "API disponible" : "API indisponible";
   document.querySelector(".status-dot").classList.toggle("ok", health.status === "ok");
@@ -24,6 +25,16 @@ async function loadOverview() {
   $("accuracy").textContent = pct(evaluation.accuracy);
   $("recall").textContent = pct(evaluation.recall);
   $("specificity").textContent = pct(evaluation.specificity);
+  $("model-status").textContent = model.status === "implemented_waiting_for_authorized_dataset"
+    ? "Code du modèle disponible — entraînement sur un jeu de données terrain autorisé encore en attente."
+    : "État du modèle : " + model.status;
+  $("model-features").replaceChildren();
+  for (const feature of model.input_features) {
+    const li = document.createElement("li");
+    li.textContent = feature.replaceAll("_", " ");
+    $("model-features").append(li);
+  }
+
   $("scenario-rows").replaceChildren();
   for (const item of evaluation.by_scenario) {
     const tr = document.createElement("tr");
