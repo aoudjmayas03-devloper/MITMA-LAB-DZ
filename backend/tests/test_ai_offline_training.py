@@ -76,7 +76,7 @@ def test_offline_training_requires_dataset_identity():
 def test_offline_training_rejects_dataset_without_confirmed_class_balance():
     dataset = governed_dataset(count=120)
     benign_only = tuple(
-        replace(record, label="confirmed_benign")
+        record.model_copy(update={"label": "confirmed_benign"})
         for record in dataset.records
     )
     invalid = replace(dataset, records=benign_only)
