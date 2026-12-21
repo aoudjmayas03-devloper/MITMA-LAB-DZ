@@ -124,3 +124,9 @@ Project documentation will progressively be available in Arabic, French, and Eng
   newest-first pagination that re-checks report digests on every read. No
   unauthenticated history API is exposed; the research engine remains
   synthetic-fixture based and is not operationally validated.
+
+
+- Append-only experiment lifecycle audit: experiment creation and its audit
+  event are committed or rolled back together. Events contain aggregate report
+  references and caller-supplied actor attribution only; authentication and
+  HTTP exposure are deliberately not implied.
