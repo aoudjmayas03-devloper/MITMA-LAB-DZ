@@ -157,3 +157,22 @@ The module `backend/app/ai_ml_training.py` adds a dependency-free logistic-regre
 Validation and holdout evaluation use the frozen model and do not refit parameters. The helper reports confusion-matrix metrics and excluded uncertain counts separately. The score is a prioritization signal for analyst review, not an attack probability or an automatic response instruction.
 
 The included tests use small hand-authored fixtures solely to verify algorithm behavior and partition isolation. They are not evidence of field performance, and they must not be described as a trained or validated operational detector. No live traffic, packet payloads, credentials, or real network data are collected by this module. A real research run still requires a documented authorized dataset, independent labels, group-separated partitions, a frozen validation-selected threshold, untouched holdout evaluation, and independent review before any registry approval.
+
+
+## Offline governed dataset loader
+
+The module `backend/app/ai_dataset_loader.py` imports UTF-8 JSONL or strict CSV
+metadata files for explicitly authorized research datasets. JSONL uses one
+governed record per line. CSV requires the exact versioned field allowlist and
+stores the four approved numeric summaries in a JSON-encoded
+`features_json` column.
+
+The loader enforces a 5 MiB source limit, a 10,000-record limit, unique sample
+IDs, one dataset version per import, strict schema validation, and rejection
+of unknown fields or duplicate JSON keys. It returns validated records and a
+SHA-256 fingerprint of the source, but does not retain the original source
+text. CSV and JSONL imports are offline only: there is no network ingestion,
+packet capture, payload inspection, or credential/token collection. A
+successful import is structural validation, not proof of authorization,
+label quality, scientific validity, or permission to train. Run the separate
+quality audit and human governance process before any model experiment.
