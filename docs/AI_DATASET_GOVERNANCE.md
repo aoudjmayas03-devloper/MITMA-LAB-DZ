@@ -176,3 +176,19 @@ packet capture, payload inspection, or credential/token collection. A
 successful import is structural validation, not proof of authorization,
 label quality, scientific validity, or permission to train. Run the separate
 quality audit and human governance process before any model experiment.
+
+
+## Combined dataset admission report
+
+`build_dataset_admission_report()` in `backend/app/ai_dataset_loader.py`
+connects a successfully validated offline import to the read-only quality
+audit. Its JSON-compatible report includes the dataset version, source format,
+source SHA-256 fingerprint, record count, label/scenario distributions,
+unreviewed and uncertain counts, conflicting evidence references, class
+imbalance, and warnings.
+
+The `ready_for_human_review` result is true only when the current structural
+quality audit has no warnings. It means the dataset can proceed to human
+inspection; it is not a training authorization, model-release decision, or
+scientific quality guarantee. The report does not alter, delete, or relabel
+records and does not include raw source text or feature values.
