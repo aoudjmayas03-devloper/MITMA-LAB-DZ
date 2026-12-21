@@ -21,7 +21,7 @@ jobs:
       - name: Run tests
         run: PYTHONPATH=backend pytest -q backend/tests
 
-      - name: Upgrade and downgrade migration smoke test
+      - name: Upgrade migrations for append-only trigger checks
         env:
           DATABASE_URL: sqlite+pysqlite:///./ci_migrations.db
         run: |
@@ -60,5 +60,4 @@ jobs:
           DATABASE_URL: sqlite+pysqlite:///./ci_migrations.db
         run: |
           alembic -c alembic.ini downgrade base
-          alembic -c alembic.ini upgrade head
           alembic -c alembic.ini upgrade head
