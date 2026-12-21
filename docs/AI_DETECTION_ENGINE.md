@@ -50,7 +50,11 @@ ground-truth observations, representative network measurements, or evidence of
 real-world detection performance. Results must be described only as synthetic
 engineering checks.
 
-## Per-scenario evaluation\n\nThe synthetic evaluation endpoint returns ten scenario rows and six threshold-sweep rows in addition to the global report. Each row includes its sample count, confusion-matrix counts, accuracy, precision, recall, specificity, and F1. These are slices of the same generated synthetic benchmark, not independent real-world test sets. Threshold sweep rows use the same 100 fixtures at each threshold and are intended only to illustrate how the chosen review boundary changes false-positive and false-negative counts.\n\n## Metrics and thresholds
+## Per-scenario evaluation
+
+The synthetic evaluation endpoint returns ten scenario rows and six threshold-sweep rows in addition to the global report. Each scenario row includes its sample count, confusion-matrix counts, accuracy, precision, recall, specificity, and F1. These are slices of the same generated synthetic benchmark, not independent real-world test sets. Threshold-sweep rows reuse the same 100 fixtures at each threshold and illustrate only how the review boundary changes false-positive and false-negative counts.
+
+## Metrics and thresholds
 
 The evaluator reports true positives, false positives, true negatives, false
 negatives, accuracy, precision, recall, specificity, and F1. The default review
@@ -86,6 +90,6 @@ retain analyst oversight.
 
 ## MITM threat-family coverage catalogue
 
-`backend/app/ai_threat_coverage.py` defines a high-level defensive catalogue of ten MITM-related threat families. Five currently have bounded synthetic metadata scenarios: ARP identity changes, unexpected DHCP services, DNS resolver changes, unknown Wi-Fi access points, and certificate-validation failures. The other five—
+`backend/app/ai_threat_coverage.py` defines ten defensive threat-family labels. All ten have bounded synthetic metadata scenarios for engineering tests: ARP identity changes, unexpected DHCP services, DNS resolver changes, unknown Wi-Fi access points, certificate-validation failures, name-resolution anomalies, SMB authentication-relay indicators, BGP route anomalies, unauthorized traffic-exposure indicators, and session-integrity anomalies.
 
-The catalogue records the defensive evidence needed for future research and each family's limitations. It does not simulate attack execution, inspect packet payloads, collect credentials or tokens, or perform live network discovery. A synthetic prototype entry is not proof of real-world detection capability. Each planned family needs an authorized, privacy-reviewed telemetry source, dedicated tests, and independent evaluation before its status can change.
+These are generic metadata fixtures, not simulations of attack execution and not field-validated detectors. The catalogue records the defensive evidence needed for future research and each family's limitations. It does not inspect packet payloads, collect credentials or tokens, perform live network discovery, or trigger countermeasures. Real-world integration remains blocked until authorized telemetry, privacy review, representative labels, and independent evaluation are available.
