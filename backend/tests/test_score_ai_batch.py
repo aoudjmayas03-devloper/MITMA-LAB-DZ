@@ -98,3 +98,25 @@ def test_cli_rejects_empty_batch(tmp_path, monkeypatch, capsys):
 
     assert score_ai_batch.main(["--model", str(model_path), "--input", str(input_path)]) == 2
     assert "at least one metadata row" in capsys.readouterr().err
+
+def test_loader_rejects_malformed_json_line(tmp_path):
+    input_path = tmp_path / "malformed.jsonl"
+    input_path.write_text("{not-json}\\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="invalid metadata JSON on line 1"):
+        list(score_ai_batch._load_rows(input_path))
+
+
+def test_loader_enforces_configured_line_limit(tmp_path, monkeypatch):
+    monkeypatch.setattr(score_ai_batch, "MAX_ROWS", 1)
+    input_path = tmp_path / "over-limit.jsonl"
+    valid_row = {
+        "deviation_score": 0.2,
+        "corroborating_signal_count": 2,
+        "repeated_observations": 3,
+        "baseline_sample_count": 20,
+    }
+    input_path.write_text(json.dumps(valid_row) + "\\nnot-json\\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="input exceeds the 1-line limit"):
+        list(score_ai_batch._load_rows(input_path))
