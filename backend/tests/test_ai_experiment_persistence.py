@@ -11,7 +11,7 @@ from app.ai_experiment_persistence import (
     persist_verified_experiment,
 )
 from app.ai_report_export import export_research_report
-from app.persistence import AIResearchExperiment, Base, Tenant
+from app.persistence import AIResearchExperiment, AIResearchExperimentAudit, Base, Tenant
 from test_ai_report_export import build_report
 
 
@@ -239,4 +239,50 @@ def test_persisted_experiment_listing_fails_closed_on_tampered_row():
         session.commit()
         with pytest.raises(ValueError, match="digest"):
             list_verified_experiments(session)
+    engine.dispose()
+
+
+
+def test_experiment_creation_writes_atomic_append_only_audit_event():
+    engine = make_engine()
+    with Session(engine) as session:
+        record = persist_verified_experiment(
+            session,
+            experiment_id="audited-experiment",
+            exported_report=exported(),
+            recorded_by_ref="reviewer-ref-a",
+        )
+        session.commit()
+        events = session.query(AIResearchExperimentAudit).all()
+        assert len(events) == 1
+        audit = events[0]
+        assert audit.experiment_id == record.experiment_id
+        assert audit.action == "created"
+        assert audit.report_sha256 == record.report_sha256
+        assert audit.actor_ref == "reviewer-ref-a"
+        audit_id = audit.id
+        audit.action = "modified"
+        with pytest.raises(Exception):
+            session.flush()
+        session.rollback()
+        audit = session.get(AIResearchExperimentAudit, audit_id)
+        session.delete(audit)
+        with pytest.raises(Exception):
+            session.flush()
+        session.rollback()
+    engine.dispose()
+
+
+def test_experiment_and_audit_event_share_transaction_rollback():
+    engine = make_engine()
+    with Session(engine) as session:
+        persist_verified_experiment(
+            session,
+            experiment_id="rolled-back-experiment",
+            exported_report=exported(),
+            recorded_by_ref="reviewer-ref",
+        )
+        session.rollback()
+        assert session.query(AIResearchExperiment).count() == 0
+        assert session.query(AIResearchExperimentAudit).count() == 0
     engine.dispose()
