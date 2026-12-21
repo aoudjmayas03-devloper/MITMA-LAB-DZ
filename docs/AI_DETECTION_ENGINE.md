@@ -8,7 +8,11 @@ returns an anomaly score, evidence-quality confidence, review priority, an
 itemized score breakdown, reasons, and limitations. Confidence is not an attack
 probability.
 
-Version 0.5 adds a synthetic threshold sweep at six fixed review thresholds (0.20, 0.35, 0.45, 0.55, 0.65, and 0.75), reporting the confusion matrix and metrics at each point. This makes the precision/recall trade-off visible on the generated fixtures. It is a sensitivity analysis, not empirical calibration or a recommended production threshold.\n\nVersion 0.4 adds per-scenario benchmark diagnostics for the ten synthetic indicator families. The evaluation API now reports a separate confusion matrix and bounded metrics for each family, alongside the global metrics. The per-scenario confusion-matrix counts reconcile to the global counts. This makes uneven behavior visible in synthetic tests; it does not establish real-world performance.\n\nVersion 0.3 adds an auditable score breakdown. Each component reports its raw
+Version 0.5 adds a synthetic threshold sweep at six fixed review thresholds (0.20, 0.35, 0.45, 0.55, 0.65, and 0.75), reporting the confusion matrix and metrics at each point. This makes the precision/recall trade-off visible on the generated fixtures. It is a sensitivity analysis, not empirical calibration or a recommended production threshold.
+
+Version 0.4 adds per-scenario benchmark diagnostics for the ten synthetic indicator families. The evaluation API now reports a separate confusion matrix and bounded metrics for each family, alongside the global metrics. The per-scenario confusion-matrix counts reconcile to the global counts. This makes uneven behavior visible in synthetic tests; it does not establish real-world performance.
+
+Version 0.3 adds an auditable score breakdown. Each component reports its raw
 observed value, normalized value, fixed weight, and weighted contribution.
 Contributions reconcile to the published total score (within the displayed
 four-decimal precision). If source authorization or baseline quality is
