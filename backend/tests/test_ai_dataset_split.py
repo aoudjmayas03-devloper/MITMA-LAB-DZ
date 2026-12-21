@@ -112,3 +112,18 @@ def test_split_rejects_invalid_ratios(ratios):
             validation_ratio=ratios[1],
             holdout_ratio=ratios[2],
         )
+
+
+
+@pytest.mark.parametrize(
+    "ratio",
+    [float("nan"), float("inf"), float("-inf"), True, "0.7"],
+)
+def test_split_rejects_non_finite_or_non_numeric_ratios(ratio):
+    rows = [
+        record("a", "env-a", "window-a"),
+        record("b", "env-b", "window-b"),
+        record("c", "env-c", "window-c"),
+    ]
+    with pytest.raises(ValueError, match="finite number"):
+        split_governed_dataset(rows, train_ratio=ratio)
