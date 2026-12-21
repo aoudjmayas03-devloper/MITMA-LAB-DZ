@@ -116,7 +116,7 @@ def test_loader_enforces_configured_line_limit(tmp_path, monkeypatch):
         "repeated_observations": 3,
         "baseline_sample_count": 20,
     }
-    input_path.write_text(json.dumps(valid_row) + "\\nnot-json\\n", encoding="utf-8")
+    input_path.write_text(json.dumps(valid_row) + "\nnot-json\n", encoding="utf-8")
 
     with pytest.raises(ValueError, match="input exceeds the 1-line limit"):
         list(score_ai_batch._load_rows(input_path))
