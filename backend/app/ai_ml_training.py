@@ -269,8 +269,7 @@ def evaluate_weighted_rule_baseline(
     review_threshold: float = 0.5,
 ) -> ClassificationMetrics:
     """Evaluate the transparent weighted rule on the same metadata partition."""
-    if not math.isfinite(review_threshold) or not 0.0 <= review_threshold <= 1.0:
-        raise ValueError("review_threshold must be finite and between 0 and 1")
+    _validate_review_threshold(review_threshold)
     rows, excluded = _confirmed(records)
     tp = fp = tn = fn = 0
     for row in rows:
