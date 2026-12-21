@@ -16,6 +16,11 @@ class SyntheticIndicator(BaseModel):
         "dns_resolver_change",
         "unknown_wifi_access_point",
         "certificate_validation_failure",
+        "llmnr_nbns_mdns_anomaly",
+        "smb_relay_indicator",
+        "bgp_route_anomaly",
+        "unauthorized_traffic_exposure",
+        "session_integrity_anomaly",
     ]
     asset_id: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.:-]+$")
     observed_change: bool
@@ -66,6 +71,11 @@ class ScenarioEvaluationReport(BaseModel):
         "dns_resolver_change",
         "unknown_wifi_access_point",
         "certificate_validation_failure",
+        "llmnr_nbns_mdns_anomaly",
+        "smb_relay_indicator",
+        "bgp_route_anomaly",
+        "unauthorized_traffic_exposure",
+        "session_integrity_anomaly",
     ]
     sample_count: int = Field(ge=1)
     true_positive: int = Field(ge=0)
