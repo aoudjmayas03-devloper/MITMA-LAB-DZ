@@ -14,7 +14,15 @@ def test_synthetic_report_is_reproducible_and_explicitly_limited():
     assert first["report_schema_version"] == 1
     assert first["generator"]["scope"] == "deterministic_defensive_software_test_fixtures"
     assert first["reproducibility"]["fingerprint_algorithm"] == "sha256"
-    assert "scenario" in first["reproducibility"]["fingerprint_covers"]
+    assert first["reproducibility"]["fingerprint_covers"] == [
+        "id",
+        "label",
+        "scenario",
+        "baseline_sample_count",
+        "deviation_score",
+        "corroborating_signal_count",
+        "repeated_observations",
+    ]
     assert first["dataset"]["sample_count"] == 40
     assert len(first["dataset"]["sha256"]) == 64
     assert first["decision"]["metrics"]["sample_count"] == 40
