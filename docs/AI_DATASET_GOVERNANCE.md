@@ -148,3 +148,12 @@ The registry supports a restricted lifecycle:
 Duplicate model versions and reuse of an artifact digest under another version are rejected. State changes return a new immutable registry value rather than mutating the previous one.
 
 This is an in-process metadata library, not persistent storage or a security boundary. It does not store model binaries, verify external evidence references, authenticate reviewer identities, train/load models, serve inference, or authorize production deployment. A passing release assessment remains a prerequisite, and independent human review remains mandatory.
+
+
+## First learned-model training baseline
+
+The module `backend/app/ai_ml_training.py` adds a dependency-free logistic-regression research baseline over the four allow-listed numeric metadata features. It fits normalization statistics and model weights from the train partition only. Records labelled `uncertain` are excluded and counted rather than coerced into either class. Both confirmed classes are required in the training partition.
+
+Validation and holdout evaluation use the frozen model and do not refit parameters. The helper reports confusion-matrix metrics and excluded uncertain counts separately. The score is a prioritization signal for analyst review, not an attack probability or an automatic response instruction.
+
+The included tests use small hand-authored fixtures solely to verify algorithm behavior and partition isolation. They are not evidence of field performance, and they must not be described as a trained or validated operational detector. No live traffic, packet payloads, credentials, or real network data are collected by this module. A real research run still requires a documented authorized dataset, independent labels, group-separated partitions, a frozen validation-selected threshold, untouched holdout evaluation, and independent review before any registry approval.
