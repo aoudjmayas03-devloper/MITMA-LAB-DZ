@@ -135,6 +135,8 @@ and fingerprints, not sample identifiers or feature values. It explicitly
 marks itself as research-only and operationally unvalidated. Before producing a
 report, it verifies dataset-version consistency, recomputes the split fingerprint
 from the supplied partition sample IDs, and checks that the model's confirmed
-and uncertain training counts match the train partition. This is a
+and uncertain training counts match the train partition. It also rejects
+non-finite coefficients, invalid scaling values, and feature-vector shape
+mismatches before scoring. This is a
 reproducibility aid for authorized metadata research, not a live detector,
 security certification, or evidence of real-world accuracy.
