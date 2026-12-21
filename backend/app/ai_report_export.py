@@ -77,7 +77,7 @@ def verify_research_report_export(json_text: str) -> dict[str, Any]:
             json_text,
             object_pairs_hook=_reject_duplicate_keys,
             parse_constant=lambda _value: (_ for _ in ()).throw(
-                ValueError("non-finite JSON numbers are not allowed")
+                ValueError("export is not valid strict JSON: non-finite numbers are not allowed")
             ),
         )
     except (json.JSONDecodeError, UnicodeEncodeError) as exc:
