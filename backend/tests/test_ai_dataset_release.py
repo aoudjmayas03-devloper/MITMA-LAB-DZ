@@ -137,3 +137,32 @@ def test_release_gate_rejects_quality_warnings_and_holdout_mismatch():
     assert not result.eligible
     assert any("quality audit" in item for item in result.blockers)
     assert any("count does not match" in item for item in result.blockers)
+
+
+def test_release_gate_rejects_inconsistent_or_undefined_metric_support():
+    from dataclasses import replace
+
+    quality, split, evaluation = approved_fixture()
+    inconsistent = replace(evaluation, actual_positive_count=99)
+    undefined = replace(evaluation, precision_defined=False)
+
+    common = dict(
+        dataset_id="authorized-field-study-v1",
+        dataset_is_synthetic=False,
+        authorization_verified=True,
+        quality_report=quality,
+        split=split,
+        independent_approval_ref="review-approval-42",
+        artifact_sha256="c" * 64,
+    )
+    inconsistent_result = assess_model_release(
+        **common, holdout_evaluation=inconsistent
+    )
+    undefined_result = assess_model_release(
+        **common, holdout_evaluation=undefined
+    )
+
+    assert not inconsistent_result.eligible
+    assert any("support counts" in item for item in inconsistent_result.blockers)
+    assert not undefined_result.eligible
+    assert any("undefined evaluation metrics" in item for item in undefined_result.blockers)
