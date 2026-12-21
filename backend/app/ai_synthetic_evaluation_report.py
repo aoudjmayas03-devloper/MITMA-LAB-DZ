@@ -51,8 +51,8 @@ def build_synthetic_evaluation_report(
             "fingerprint_algorithm": "sha256",
             "canonicalization": "sorted_sample_id_json_sorted_keys_compact_separators_utf8",
             "fingerprint_covers": [
-                "sample_id",
-                "expected_label",
+                "id",
+                "label",
                 "scenario",
                 "baseline_sample_count",
                 "deviation_score",
