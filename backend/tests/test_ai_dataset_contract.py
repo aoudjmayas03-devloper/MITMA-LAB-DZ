@@ -94,3 +94,22 @@ def test_dataset_slice_rejects_empty_and_duplicate_ids():
         validate_governed_records([])
     with pytest.raises(ValueError, match="unique"):
         validate_governed_records([first, first])
+
+@pytest.mark.parametrize(
+    "scenario",
+    [
+        "arp_identity_change",
+        "unexpected_dhcp_server",
+        "dns_resolver_change",
+        "unknown_wifi_access_point",
+        "certificate_validation_failure",
+        "llmnr_nbns_mdns_anomaly",
+        "smb_relay_indicator",
+        "bgp_route_anomaly",
+        "unauthorized_traffic_exposure",
+        "session_integrity_anomaly",
+    ],
+)
+def test_governed_contract_accepts_all_ten_documented_scenario_labels(scenario):
+    record = GovernedDatasetRecord.model_validate(valid_record(scenario=scenario))
+    assert record.scenario == scenario
