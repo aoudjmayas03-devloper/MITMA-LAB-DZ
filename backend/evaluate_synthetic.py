@@ -35,7 +35,7 @@ def main(argv: list[str] | None = None) -> int:
             review_threshold=args.threshold,
         )
         args.output.write_text(
-            json.dumps(report, sort_keys=True, indent=2, allow_nan=False) + "\\n",
+            json.dumps(report, sort_keys=True, indent=2, allow_nan=False) + "\n",
             encoding="utf-8",
         )
     except (OSError, ValueError) as exc:
