@@ -13,6 +13,7 @@ import math
 
 from .ai_dataset_split import DatasetSplit
 from .ai_ml_training import (
+    _validate_review_threshold,
     BaselineComparison,
     ClassificationMetrics,
     LogisticModel,
@@ -102,8 +103,7 @@ def build_ai_research_evaluation_report(
         or model.excluded_uncertain_count < 0
     ):
         raise ValueError("model parameters or training metadata are invalid")
-    if not math.isfinite(review_threshold) or not 0.0 <= review_threshold <= 1.0:
-        raise ValueError("review_threshold must be finite and between 0 and 1")
+    _validate_review_threshold(review_threshold)
 
     actual_counts = (
         len(split.train),
