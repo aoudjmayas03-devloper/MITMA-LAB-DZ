@@ -133,3 +133,18 @@ The manifest is a reproducibility aid, not a trainer or model registry. It
 does not prove that the dataset is authorized, that the algorithm is valid,
 or that a model has been trained. The release evidence gate remains a
 separate mandatory check, followed by independent human review.
+
+
+## Metadata-only model registry
+
+The module `backend/app/ai_model_registry.py` records immutable model-version metadata after the separate release-evidence assessment reports eligibility. Each candidate is linked to its dataset/version, feature-contract version, algorithm identifier, training-run fingerprint, artifact SHA-256 digest, assessment reference, and creator reference.
+
+The registry supports a restricted lifecycle:
+
+- `candidate`: registered after the evidence gate passes.
+- `approved`: requires a distinct reviewer identity and an approval-evidence reference.
+- `deprecated` or `revoked`: permitted only from the approved state and requires a reason reference.
+
+Duplicate model versions and reuse of an artifact digest under another version are rejected. State changes return a new immutable registry value rather than mutating the previous one.
+
+This is an in-process metadata library, not persistent storage or a security boundary. It does not store model binaries, verify external evidence references, authenticate reviewer identities, train/load models, serve inference, or authorize production deployment. A passing release assessment remains a prerequisite, and independent human review remains mandatory.
