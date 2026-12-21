@@ -7,7 +7,6 @@ a signature or proof of trusted origin.
 """
 from __future__ import annotations
 
-from dataclasses import asdict
 from hashlib import sha256
 import json
 import math
@@ -40,7 +39,7 @@ def _model_payload(model: LogisticModel) -> dict[str, Any]:
     ):
         raise ValueError("model parameter dimensions are invalid")
     numeric = (*model.means, *model.scales, *model.weights, model.bias)
-    if any(not math.isfinite(value) for value in numeric):
+    if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) for value in numeric):
         raise ValueError("model parameters must be finite")
     if any(value <= 0 for value in model.scales):
         raise ValueError("model scales must be positive")
