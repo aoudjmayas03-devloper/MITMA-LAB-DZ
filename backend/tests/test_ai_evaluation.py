@@ -41,6 +41,8 @@ def test_evaluation_rejects_empty_data_and_invalid_threshold():
     samples = build_synthetic_dataset(benign_count=1, anomalous_count=1)
     with pytest.raises(ValueError, match="review_threshold"):
         evaluate_synthetic_dataset(samples, review_threshold=1.1)
+    with pytest.raises(ValueError, match="review_threshold"):
+        evaluate_synthetic_dataset(samples, review_threshold=True)
 
 
 def test_evaluation_is_deterministic():
@@ -110,3 +112,5 @@ def test_threshold_sweep_rejects_invalid_or_duplicate_thresholds():
         evaluate_threshold_sweep(samples, thresholds=(0.2, 0.2))
     with pytest.raises(ValueError, match="at least one threshold"):
         evaluate_threshold_sweep(samples, thresholds=())
+    with pytest.raises(ValueError, match="finite numbers"):
+        evaluate_threshold_sweep(samples, thresholds=(0.2, True))
