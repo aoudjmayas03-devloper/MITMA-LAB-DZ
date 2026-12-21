@@ -140,3 +140,15 @@ non-finite coefficients, invalid scaling values, and feature-vector shape
 mismatches before scoring. This is a
 reproducibility aid for authorized metadata research, not a live detector,
 security certification, or evidence of real-world accuracy.
+
+
+## Deterministic research report export
+
+`backend/app/ai_report_export.py` exports the aggregate research evaluation
+report as canonical JSON with a SHA-256 digest. The verifier rejects malformed
+envelopes, duplicate keys, non-finite JSON values, unsupported schema versions,
+oversized exports, and digest mismatches. The export contains aggregate report
+fields only; it does not include raw samples or feature values. SHA-256 here is
+an integrity checksum, not a digital signature, trusted timestamp, or proof of
+who created the report. The report remains research-only and operationally
+unvalidated.
