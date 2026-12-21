@@ -94,7 +94,7 @@ def test_cli_rejects_empty_batch(tmp_path, monkeypatch, capsys):
     model_path = tmp_path / "model.json"
     model_path.write_text("placeholder", encoding="utf-8")
     input_path = tmp_path / "batch.jsonl"
-    input_path.write_text("\\n\\n", encoding="utf-8")
+    input_path.write_text("\n\n", encoding="utf-8")
 
     assert score_ai_batch.main(["--model", str(model_path), "--input", str(input_path)]) == 2
     assert "at least one metadata row" in capsys.readouterr().err
