@@ -113,3 +113,13 @@ construction, not representative of real networks. Results must not be presented
 as evidence of operational MITM detection accuracy, and neither score is an
 attack probability. Real-world conclusions require an authorized, independently
 reviewed dataset and a separately governed evaluation.
+
+
+## Evaluation partition integrity
+
+Before validation/holdout evaluation or paired baseline comparison, the training
+module checks that sample IDs, environment references, and time-window references
+do not cross train, validation, and holdout partitions. Manually assembled
+partitions that violate these boundaries are rejected. This is an additional
+guardrail; it cannot prove that source data is representative or that provenance
+references are truthful.
