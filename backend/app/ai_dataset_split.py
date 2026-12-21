@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from hashlib import sha256
+import math
 from typing import Literal, Sequence
 
 from .ai_dataset_contract import GovernedDatasetRecord
@@ -48,8 +49,15 @@ def split_governed_dataset(
     if not records:
         raise ValueError("at least one record is required")
     ratios = (train_ratio, validation_ratio, holdout_ratio)
-    if any(ratio <= 0.0 or ratio >= 1.0 for ratio in ratios):
-        raise ValueError("each split ratio must be between 0 and 1")
+    if any(
+        isinstance(ratio, bool)
+        or not isinstance(ratio, (int, float))
+        or not math.isfinite(ratio)
+        or ratio <= 0.0
+        or ratio >= 1.0
+        for ratio in ratios
+    ):
+        raise ValueError("each split ratio must be a finite number between 0 and 1")
     if abs(sum(ratios) - 1.0) > 1e-9:
         raise ValueError("split ratios must sum to 1.0")
 
