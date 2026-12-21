@@ -107,7 +107,7 @@ def test_csv_rejects_invalid_boolean_and_malformed_feature_json():
     source = csv_text([row()]).replace(",true,", ",yes,")
     with pytest.raises(ValueError, match="must be true or false"):
         load_governed_csv(source)
-    source = csv_text([row()]).replace('{"deviation_score"', '{"broken"')
+    source = csv_text([row()]).replace('{"deviation_score"', '{broken')
     with pytest.raises(ValueError, match="features_json"):
         load_governed_csv(source)
 
