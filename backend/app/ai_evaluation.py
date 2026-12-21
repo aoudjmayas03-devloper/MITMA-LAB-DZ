@@ -16,11 +16,19 @@ class BinaryEvaluation:
     false_positive: int
     true_negative: int
     false_negative: int
+    actual_positive_count: int
+    actual_negative_count: int
+    predicted_positive_count: int
+    predicted_negative_count: int
     accuracy: float
     precision: float
+    precision_defined: bool
     recall: float
+    recall_defined: bool
     specificity: float
+    specificity_defined: bool
     f1_score: float
+    f1_defined: bool
 
 
 def _validate_review_threshold(review_threshold: float) -> None:
@@ -73,11 +81,19 @@ def evaluate_synthetic_dataset(
         false_positive=fp,
         true_negative=tn,
         false_negative=fn,
+        actual_positive_count=tp + fn,
+        actual_negative_count=tn + fp,
+        predicted_positive_count=tp + fp,
+        predicted_negative_count=tn + fn,
         accuracy=round(accuracy, 4),
         precision=round(precision, 4),
+        precision_defined=(tp + fp) > 0,
         recall=round(recall, 4),
+        recall_defined=(tp + fn) > 0,
         specificity=round(specificity, 4),
+        specificity_defined=(tn + fp) > 0,
         f1_score=round(f1, 4),
+        f1_defined=(precision + recall) > 0,
     )
 
 
