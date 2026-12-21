@@ -138,3 +138,13 @@ Project documentation will progressively be available in Arabic, French, and Eng
   filters events by the authenticated administrator's tenant, and excludes
   historical unscoped events rather than guessing their ownership. No HTTP
   route is enabled.
+
+
+## Dashboard and deployment
+
+- The public synthetic research dashboard is served from `/` by FastAPI.
+- Build the non-root container with `docker build -t mitma-lab-dz:local .`.
+- Apply database migrations as a separate reviewed release step; the web
+  container does not migrate the database automatically.
+- See [Deployment Guide](docs/DEPLOYMENT.md) for required environment settings,
+  migration order, and post-deployment checks.
