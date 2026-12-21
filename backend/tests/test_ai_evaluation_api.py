@@ -53,14 +53,22 @@ def test_evaluation_endpoint_publishes_strict_response_schema():
     assert set(model_schema["required"]) == {
         "dataset", "review_threshold", "sample_count", "true_positive",
         "false_positive", "true_negative", "false_negative", "accuracy",
-        "precision", "recall", "specificity", "f1_score", "by_scenario", "threshold_sweep",
+        "precision", "recall", "specificity", "f1_score",
+        "actual_positive_count", "actual_negative_count",
+        "predicted_positive_count", "predicted_negative_count",
+        "precision_defined", "recall_defined", "specificity_defined", "f1_defined",
+        "by_scenario", "threshold_sweep",
     }
 
 
 
 def test_per_scenario_metrics_reconcile_with_global_confusion_matrix():
     data = client.get("/api/v1/ai/evaluation-synthetic").json()
-    for key in ("true_positive", "false_positive", "true_negative", "false_negative"):
+    for key in (
+        "true_positive", "false_positive", "true_negative", "false_negative",
+        "actual_positive_count", "actual_negative_count",
+        "predicted_positive_count", "predicted_negative_count",
+    ):
         assert sum(row[key] for row in data["by_scenario"]) == data[key]
 
 
