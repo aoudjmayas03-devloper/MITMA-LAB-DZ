@@ -82,3 +82,22 @@ def test_offline_training_rejects_dataset_without_confirmed_class_balance():
     invalid = replace(dataset, records=benign_only)
     with pytest.raises(ValueError, match="both confirmed classes"):
         run_offline_training(invalid, dataset_id="fixture-dataset")
+
+
+
+def test_run_fingerprint_changes_when_exact_dataset_source_changes():
+    dataset = governed_dataset()
+    original = run_offline_training(dataset, dataset_id="fixture-dataset")
+    changed_source = replace(dataset, source_sha256="b" * 64)
+    changed = run_offline_training(changed_source, dataset_id="fixture-dataset")
+
+    assert original.manifest.split_fingerprint == changed.manifest.split_fingerprint
+    assert original.manifest.configuration_fingerprint != changed.manifest.configuration_fingerprint
+    assert original.manifest.run_fingerprint != changed.manifest.run_fingerprint
+
+
+@pytest.mark.parametrize("digest", ["", "not-a-digest", "A" * 64, "a" * 63])
+def test_offline_training_rejects_invalid_source_digest(digest):
+    dataset = replace(governed_dataset(), source_sha256=digest)
+    with pytest.raises(ValueError, match="source SHA-256"):
+        run_offline_training(dataset, dataset_id="fixture-dataset")
