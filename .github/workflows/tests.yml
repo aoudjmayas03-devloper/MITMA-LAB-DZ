@@ -21,6 +21,9 @@ jobs:
       - name: Run tests
         run: PYTHONPATH=backend pytest -q backend/tests
 
+      - name: Build Docker image
+        run: docker build --tag mitma-lab-dz:ci .
+
       - name: Upgrade migrations for append-only trigger checks
         env:
           DATABASE_URL: sqlite+pysqlite:///./ci_migrations.db
