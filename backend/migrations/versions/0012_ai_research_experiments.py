@@ -27,27 +27,52 @@ def upgrade() -> None:
         "ai_research_experiments",
         ["created_at"],
     )
-    op.execute("""
-        CREATE FUNCTION prevent_ai_research_experiment_mutation()
-        RETURNS trigger AS $$
-        BEGIN
-            RAISE EXCEPTION 'AI research experiment records are append-only';
-        END;
-        $$ LANGUAGE plpgsql;
-    """)
-    op.execute("""
-        CREATE TRIGGER trg_ai_research_experiments_immutable
-        BEFORE UPDATE OR DELETE ON ai_research_experiments
-        FOR EACH ROW EXECUTE FUNCTION prevent_ai_research_experiment_mutation();
-    """)
+
+    dialect = op.get_bind().dialect.name
+    if dialect == "postgresql":
+        op.execute("""
+            CREATE FUNCTION prevent_ai_research_experiment_mutation()
+            RETURNS trigger AS $$
+            BEGIN
+                RAISE EXCEPTION 'AI research experiment records are append-only';
+            END;
+            $$ LANGUAGE plpgsql;
+        """)
+        op.execute("""
+            CREATE TRIGGER trg_ai_research_experiments_immutable
+            BEFORE UPDATE OR DELETE ON ai_research_experiments
+            FOR EACH ROW EXECUTE FUNCTION prevent_ai_research_experiment_mutation();
+        """)
+    elif dialect == "sqlite":
+        op.execute("""
+            CREATE TRIGGER trg_ai_research_experiments_no_update
+            BEFORE UPDATE ON ai_research_experiments
+            BEGIN
+                SELECT RAISE(ABORT, 'AI research experiment records are append-only');
+            END;
+        """)
+        op.execute("""
+            CREATE TRIGGER trg_ai_research_experiments_no_delete
+            BEFORE DELETE ON ai_research_experiments
+            BEGIN
+                SELECT RAISE(ABORT, 'AI research experiment records are append-only');
+            END;
+        """)
+    else:
+        raise RuntimeError("append-only experiment migration supports PostgreSQL and SQLite")
 
 
 def downgrade() -> None:
-    op.execute(
-        "DROP TRIGGER IF EXISTS trg_ai_research_experiments_immutable "
-        "ON ai_research_experiments"
-    )
-    op.execute("DROP FUNCTION IF EXISTS prevent_ai_research_experiment_mutation()")
+    dialect = op.get_bind().dialect.name
+    if dialect == "postgresql":
+        op.execute(
+            "DROP TRIGGER IF EXISTS trg_ai_research_experiments_immutable "
+            "ON ai_research_experiments"
+        )
+        op.execute("DROP FUNCTION IF EXISTS prevent_ai_research_experiment_mutation()")
+    elif dialect == "sqlite":
+        op.execute("DROP TRIGGER IF EXISTS trg_ai_research_experiments_no_update")
+        op.execute("DROP TRIGGER IF EXISTS trg_ai_research_experiments_no_delete")
     op.drop_index(
         "ix_ai_research_experiment_created",
         table_name="ai_research_experiments",
