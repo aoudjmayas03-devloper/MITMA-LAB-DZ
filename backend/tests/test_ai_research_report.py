@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from app.ai_dataset_contract import GovernedDatasetRecord
@@ -95,3 +97,44 @@ def test_unified_report_rejects_invalid_threshold():
         build_ai_research_evaluation_report(
             model=model, split=split, manifest=manifest_for(split), review_threshold=float("nan")
         )
+
+
+
+def test_unified_report_rejects_split_fingerprint_mismatch():
+    split = fixture()
+    model = train_logistic_baseline(split)
+    manifest = manifest_for(split)
+    changed_train = (split.train[0].model_copy(update={"sample_id": "changed-id"}),) + split.train[1:]
+    changed = DatasetSplit(
+        train=changed_train,
+        validation=split.validation,
+        holdout=split.holdout,
+    )
+    with pytest.raises(ValueError, match="split fingerprint"):
+        build_ai_research_evaluation_report(model=model, split=changed, manifest=manifest)
+
+
+def test_unified_report_rejects_model_training_count_mismatch():
+    split = fixture()
+    model = train_logistic_baseline(split)
+    inconsistent_model = replace(model, training_sample_count=model.training_sample_count + 1)
+    with pytest.raises(ValueError, match="model training counts"):
+        build_ai_research_evaluation_report(
+            model=inconsistent_model, split=split, manifest=manifest_for(split)
+        )
+
+
+def test_unified_report_rejects_dataset_version_mismatch():
+    split = fixture()
+    model = train_logistic_baseline(split)
+    manifest = manifest_for(split)
+    changed_train = (
+        split.train[0].model_copy(update={"dataset_version": "different-version"}),
+    ) + split.train[1:]
+    changed = DatasetSplit(
+        train=changed_train,
+        validation=split.validation,
+        holdout=split.holdout,
+    )
+    with pytest.raises(ValueError, match="dataset version"):
+        build_ai_research_evaluation_report(model=model, split=changed, manifest=manifest)
