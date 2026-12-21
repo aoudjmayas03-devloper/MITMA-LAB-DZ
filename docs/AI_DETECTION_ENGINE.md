@@ -93,3 +93,19 @@ retain analyst oversight.
 `backend/app/ai_threat_coverage.py` defines ten defensive threat-family labels. All ten have bounded synthetic metadata scenarios for engineering tests: ARP identity changes, unexpected DHCP services, DNS resolver changes, unknown Wi-Fi access points, certificate-validation failures, name-resolution anomalies, SMB authentication-relay indicators, BGP route anomalies, unauthorized traffic-exposure indicators, and session-integrity anomalies.
 
 These are generic metadata fixtures, not simulations of attack execution and not field-validated detectors. The catalogue records the defensive evidence needed for future research and each family's limitations. It does not inspect packet payloads, collect credentials or tokens, perform live network discovery, or trigger countermeasures. Real-world integration remains blocked until authorized telemetry, privacy review, representative labels, and independent evaluation are available.
+
+
+## Paired research comparison: learned baseline vs transparent rule
+
+The research training module now exposes a paired holdout comparison. It evaluates
+the frozen logistic-regression baseline and the transparent weighted rule on
+exactly the same holdout records, using one explicitly supplied review threshold.
+Uncertain labels are excluded and counted for both methods. Confusion-matrix
+counts are reported separately so the precision/recall trade-off remains visible.
+
+This comparison is an engineering diagnostic only. The current fixtures are
+small and hand-authored; the holdout is independent only within that fixture
+construction, not representative of real networks. Results must not be presented
+as evidence of operational MITM detection accuracy, and neither score is an
+attack probability. Real-world conclusions require an authorized, independently
+reviewed dataset and a separately governed evaluation.
