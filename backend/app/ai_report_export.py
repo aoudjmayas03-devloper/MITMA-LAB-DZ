@@ -96,8 +96,23 @@ def verify_research_report_export(json_text: str) -> dict[str, Any]:
     ):
         raise ValueError("report digest is malformed")
     report = envelope["report"]
-    if not isinstance(report, dict):
-        raise ValueError("exported report must be a JSON object")
+    required_report_keys = {
+        "algorithm_id", "configuration_fingerprint", "dataset_id",
+        "dataset_version", "evaluation_scope", "holdout_comparison",
+        "holdout_logistic", "holdout_sample_count", "operationally_validated",
+        "review_threshold", "run_fingerprint", "split_fingerprint",
+        "train_sample_count", "validation_logistic", "validation_sample_count",
+        "limitations",
+    }
+    if not isinstance(report, dict) or set(report) != required_report_keys:
+        raise ValueError("exported report has an invalid research-report schema")
+    if (
+        report["evaluation_scope"] != "authorized_metadata_research_only"
+        or report["operationally_validated"] is not False
+        or not isinstance(report["limitations"], list)
+        or "not_real_world_detection_accuracy" not in report["limitations"]
+    ):
+        raise ValueError("exported report research-scope safeguards are invalid")
     actual_digest = sha256(_canonical_json(report).encode("utf-8")).hexdigest()
     if actual_digest != digest:
         raise ValueError("report integrity check failed")
