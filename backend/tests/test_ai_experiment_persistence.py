@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.ai_experiment_persistence import (
     compare_persisted_experiments,
     load_verified_experiment,
+    list_verified_experiments,
     persist_verified_experiment,
 )
 from app.ai_report_export import export_research_report
@@ -179,4 +180,63 @@ def test_persisted_experiment_comparison_rejects_different_dataset():
                 first_experiment_id="persistent-a",
                 second_experiment_id="persistent-b",
             )
+    engine.dispose()
+
+
+
+def test_persisted_experiment_listing_is_bounded_newest_first_and_verified():
+    engine = make_engine()
+    with Session(engine) as session:
+        for index in range(3):
+            persist_verified_experiment(
+                session,
+                experiment_id=f"persistent-{index}",
+                exported_report=export_research_report(
+                    replace(build_report(), algorithm_id=f"baseline-{index}")
+                ),
+                recorded_by_ref="reviewer-ref",
+            )
+            session.commit()
+        page = list_verified_experiments(session, limit=2, offset=0)
+        assert len(page) == 2
+        assert page[0][0].created_at >= page[1][0].created_at
+        assert all(report["operationally_validated"] is False for _, report in page)
+        next_page = list_verified_experiments(session, limit=2, offset=2)
+        assert len(next_page) == 1
+        assert next_page[0][0].experiment_id not in {
+            item[0].experiment_id for item in page
+        }
+    engine.dispose()
+
+
+@pytest.mark.parametrize(
+    ("limit", "offset"),
+    [(0, 0), (101, 0), (True, 0), (1, -1), (1, True), (1, 1000001)],
+)
+def test_persisted_experiment_listing_rejects_invalid_pagination(limit, offset):
+    engine = make_engine()
+    with Session(engine) as session:
+        with pytest.raises(ValueError):
+            list_verified_experiments(session, limit=limit, offset=offset)
+    engine.dispose()
+
+
+def test_persisted_experiment_listing_fails_closed_on_tampered_row():
+    engine = make_engine()
+    with Session(engine) as session:
+        record = persist_verified_experiment(
+            session,
+            experiment_id="persistent-tampered",
+            exported_report=exported(),
+            recorded_by_ref="reviewer-ref",
+        )
+        session.commit()
+        session.execute(
+            AIResearchExperiment.__table__.update()
+            .where(AIResearchExperiment.id == record.id)
+            .values(report_sha256="f" * 64)
+        )
+        session.commit()
+        with pytest.raises(ValueError, match="digest"):
+            list_verified_experiments(session)
     engine.dispose()
