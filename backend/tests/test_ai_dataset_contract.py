@@ -120,7 +120,7 @@ def test_governed_contract_accepts_all_ten_documented_scenario_labels(scenario):
     "field",
     ["label_evidence_ref", "authorization_record_ref"],
 )
-@pytest.mark.parametrize("blank_value", ["", "   ", "\\t\\n"])
+@pytest.mark.parametrize("blank_value", ["", "   ", "\t\n"])
 def test_governed_record_rejects_blank_provenance_references(field, blank_value):
     with pytest.raises(ValidationError, match="must not be blank"):
         GovernedDatasetRecord.model_validate(valid_record(**{field: blank_value}))
