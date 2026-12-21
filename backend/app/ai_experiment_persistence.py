@@ -8,7 +8,7 @@ from sqlalchemy import event, select
 from sqlalchemy.orm import Session
 
 from .ai_report_export import ExportedResearchReport, verify_research_report_export
-from .persistence import AIResearchExperiment
+from .persistence import AIResearchExperiment, AIResearchExperimentAudit
 
 
 def persist_verified_experiment(
@@ -52,6 +52,17 @@ def persist_verified_experiment(
         created_at=datetime.now(timezone.utc),
     )
     session.add(record)
+    session.flush()
+    session.add(
+        AIResearchExperimentAudit(
+            id=uuid4(),
+            experiment_id=experiment_id,
+            action="created",
+            report_sha256=exported_report.report_sha256,
+            actor_ref=recorded_by_ref,
+            created_at=record.created_at,
+        )
+    )
     session.flush()
     return record
 
