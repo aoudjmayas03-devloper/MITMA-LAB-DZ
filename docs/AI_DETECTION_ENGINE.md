@@ -153,3 +153,17 @@ fields only; it does not include raw samples or feature values. SHA-256 here is
 an integrity checksum, not a digital signature, trusted timestamp, or proof of
 who created the report. The report remains research-only and operationally
 unvalidated.
+
+
+## Append-only experiment registry
+
+`backend/app/ai_experiment_registry.py` records verified aggregate JSON
+research reports under unique experiment IDs. It verifies the report envelope
+and digest before recording, rejects duplicate report registrations, and stores
+no raw samples, feature values, network payloads, or model binaries. Comparisons
+are allowed only when dataset identity/version, split fingerprint, holdout
+count, and review threshold match exactly. It reports metric deltas for the
+logistic baseline and transparent weighted rule on that shared holdout. This is
+an in-memory immutable registry prototype, not persistent storage, a signed
+audit log, or proof that source evidence is truthful. Research results remain
+non-operational and must not be presented as field detection accuracy.
