@@ -120,3 +120,11 @@ def test_loader_enforces_configured_line_limit(tmp_path, monkeypatch):
 
     with pytest.raises(ValueError, match="input exceeds the 1-line limit"):
         list(score_ai_batch._load_rows(input_path))
+
+def test_loader_counts_blank_lines_toward_file_line_limit(tmp_path, monkeypatch):
+    monkeypatch.setattr(score_ai_batch, "MAX_ROWS", 1)
+    input_path = tmp_path / "blank-lines.jsonl"
+    input_path.write_text("\\n\\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="input exceeds the 1-line limit"):
+        list(score_ai_batch._load_rows(input_path))
