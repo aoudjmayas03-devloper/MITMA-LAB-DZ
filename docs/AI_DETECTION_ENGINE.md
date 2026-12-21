@@ -267,3 +267,18 @@ The example environment file contains placeholders only. Operators must
 provision a confidential client and store real secrets in the deployment
 secret manager. Configuration loading does not enable admin routes, and no
 live identity-provider configuration has been supplied or verified yet.
+
+
+## Public synthetic research dashboard
+
+The `frontend/` directory contains a lightweight, same-origin research
+dashboard served by FastAPI at `/`. It displays the synthetic evaluation
+summary, per-scenario metrics, and an explainable synthetic feature example.
+It calls only `/health`, `/api/v1/ai/evaluation-synthetic`, and
+`/api/v1/ai/analyze-synthetic`.
+
+The dashboard is not an administrator console. It does not collect live
+network data, credentials, packet contents, or session tokens. No admin route
+is mounted. The interface prominently identifies results as synthetic
+research and unvalidated prototype metrics. Deployment must preserve same-origin
+API routing and HTTPS for any non-local environment.
