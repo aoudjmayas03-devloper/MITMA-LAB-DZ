@@ -65,3 +65,34 @@ def test_export_rejects_malformed_digest():
     envelope["report_sha256"] = "not-a-digest"
     with pytest.raises(ValueError, match="malformed"):
         verify_research_report_export(json.dumps(envelope))
+
+
+
+def test_export_verifier_rejects_rehashed_invalid_report_schema():
+    from hashlib import sha256
+
+    exported = export_research_report(build_report())
+    envelope = json.loads(exported.json_text)
+    envelope["report"].pop("dataset_id")
+    canonical = json.dumps(
+        envelope["report"], sort_keys=True, separators=(",", ":"),
+        ensure_ascii=True, allow_nan=False,
+    )
+    envelope["report_sha256"] = sha256(canonical.encode("utf-8")).hexdigest()
+    with pytest.raises(ValueError, match="research-report schema"):
+        verify_research_report_export(json.dumps(envelope))
+
+
+def test_export_verifier_rejects_rehashed_operational_claim():
+    from hashlib import sha256
+
+    exported = export_research_report(build_report())
+    envelope = json.loads(exported.json_text)
+    envelope["report"]["operationally_validated"] = True
+    canonical = json.dumps(
+        envelope["report"], sort_keys=True, separators=(",", ":"),
+        ensure_ascii=True, allow_nan=False,
+    )
+    envelope["report_sha256"] = sha256(canonical.encode("utf-8")).hexdigest()
+    with pytest.raises(ValueError, match="research-scope safeguards"):
+        verify_research_report_export(json.dumps(envelope))
