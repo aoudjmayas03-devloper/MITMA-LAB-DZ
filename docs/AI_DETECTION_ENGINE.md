@@ -313,3 +313,28 @@ network data, credentials, packet contents, or session tokens. No admin route
 is mounted. The interface prominently identifies results as synthetic
 research and unvalidated prototype metrics. Deployment must preserve same-origin
 API routing and HTTPS for any non-local environment.
+
+
+## Local offline model scoring
+
+`backend/app/ai_offline_inference.py` loads no network data and scores only a
+validated `PrivacyMinimizedFeatures` object with the four allow-listed numeric
+fields. It returns a bounded `research_score`, a configurable human-review
+suggestion, and an explicit `operationally_validated: false` marker. The score
+is not an attack probability and must not trigger automated blocking or
+security decisions.
+
+A local command is available from the `backend/` directory after creating a
+model artifact with the governed training workflow:
+
+```bash
+python score_ai.py --model ./ai-research-model.json --input ./metadata-features.json --threshold 0.5
+```
+
+The input JSON must contain exactly the four permitted fields:
+`deviation_score` (0–1), `corroborating_signal_count` (0–100),
+`repeated_observations` (0–10000), and `baseline_sample_count`
+(0–1000000). Unknown fields, duplicate JSON keys, non-finite values, invalid
+model artifacts, and out-of-range values are rejected. This is a local
+research utility only; it is not connected to live traffic, a public API, or
+the dashboard.
