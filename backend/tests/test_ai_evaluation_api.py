@@ -13,13 +13,18 @@ def test_synthetic_evaluation_endpoint_returns_bounded_metrics():
     assert data["dataset"] == "synthetic_only"
     assert data["review_threshold"] == 0.35
     assert data["sample_count"] == 100
-    assert len(data["by_scenario"]) == 5
+    assert len(data["by_scenario"]) == 10
     assert [row["threshold"] for row in data["threshold_sweep"]] == [0.2, 0.35, 0.45, 0.55, 0.65, 0.75]
     assert all(row["sample_count"] == 100 for row in data["threshold_sweep"])
     assert sum(item["sample_count"] for item in data["by_scenario"]) == 100
     assert {item["scenario"] for item in data["by_scenario"]} == {
         "arp_identity_change", "unexpected_dhcp_server", "dns_resolver_change",
         "unknown_wifi_access_point", "certificate_validation_failure",
+        "llmnr_nbns_mdns_anomaly",
+        "smb_relay_indicator",
+        "bgp_route_anomaly",
+        "unauthorized_traffic_exposure",
+        "session_integrity_anomaly",
     }
     assert (
         data["true_positive"]
