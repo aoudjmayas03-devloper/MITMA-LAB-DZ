@@ -15,17 +15,18 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    op.add_column(
-        "ai_research_experiment_audit",
-        sa.Column("tenant_id", sa.Uuid(as_uuid=True), nullable=True),
-    )
-    op.create_foreign_key(
-        "fk_ai_research_experiment_audit_tenant",
-        "ai_research_experiment_audit",
-        "tenants",
-        ["tenant_id"],
-        ["id"],
-    )
+    with op.batch_alter_table(
+        "ai_research_experiment_audit", recreate="always"
+    ) as batch_op:
+        batch_op.add_column(
+            sa.Column("tenant_id", sa.Uuid(as_uuid=True), nullable=True)
+        )
+        batch_op.create_foreign_key(
+            "fk_ai_research_experiment_audit_tenant",
+            "tenants",
+            ["tenant_id"],
+            ["id"],
+        )
     op.create_index(
         "ix_ai_research_experiment_audit_tenant_created",
         "ai_research_experiment_audit",
@@ -38,9 +39,11 @@ def downgrade() -> None:
         "ix_ai_research_experiment_audit_tenant_created",
         table_name="ai_research_experiment_audit",
     )
-    op.drop_constraint(
-        "fk_ai_research_experiment_audit_tenant",
-        "ai_research_experiment_audit",
-        type_="foreignkey",
-    )
-    op.drop_column("ai_research_experiment_audit", "tenant_id")
+    with op.batch_alter_table(
+        "ai_research_experiment_audit", recreate="always"
+    ) as batch_op:
+        batch_op.drop_constraint(
+            "fk_ai_research_experiment_audit_tenant",
+            type_="foreignkey",
+        )
+        batch_op.drop_column("tenant_id")
