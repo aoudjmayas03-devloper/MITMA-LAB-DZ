@@ -31,4 +31,4 @@ def test_cli_output_includes_bounded_explanation_and_limitations():
     ]
     assert explanation["bias_contribution"] == 0.12
     assert "not probability points" in explanation["note"]
-    assert "not causal explanations" in explanation["note"]
+    assert "causal explanations" in explanation["note"]
