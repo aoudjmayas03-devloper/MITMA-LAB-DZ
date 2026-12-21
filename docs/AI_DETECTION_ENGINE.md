@@ -132,6 +132,9 @@ validation and holdout metrics with a paired holdout comparison against the
 transparent weighted rule. It requires a training-run manifest and rejects
 partition-count mismatches. The serialized report contains aggregate metrics
 and fingerprints, not sample identifiers or feature values. It explicitly
-marks itself as research-only and operationally unvalidated. This is a
+marks itself as research-only and operationally unvalidated. Before producing a
+report, it verifies dataset-version consistency, recomputes the split fingerprint
+from the supplied partition sample IDs, and checks that the model's confirmed
+and uncertain training counts match the train partition. This is a
 reproducibility aid for authorized metadata research, not a live detector,
 security certification, or evidence of real-world accuracy.
