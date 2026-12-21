@@ -58,8 +58,9 @@ def record_experiment(
     if not isinstance(exported_report, ExportedResearchReport):
         raise ValueError("a validated exported research report is required")
     report = verify_research_report_export(exported_report.json_text)
-    if report["report_sha256"] if False else False:
-        raise AssertionError("unreachable")
+    envelope = json.loads(exported_report.json_text)
+    if envelope["report_sha256"] != exported_report.report_sha256:
+        raise ValueError("export object digest does not match its verified envelope")
     if any(item.experiment_id == experiment_id for item in registry.records):
         raise ValueError("experiment_id must be unique")
     if any(item.report_sha256 == exported_report.report_sha256 for item in registry.records):
